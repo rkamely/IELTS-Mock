@@ -1,7 +1,8 @@
+import { cambridge20Academic } from "./cambridge-20-academic/index.js";
 import { cambridge21Academic } from "./cambridge-21-academic/index.js";
 
 // Register another book here to make it available in the practice library.
-export const books = [cambridge21Academic];
+export const books = [cambridge21Academic, cambridge20Academic];
 export const defaultBookId = cambridge21Academic.id;
 export const legacyBookId = cambridge21Academic.id;
 

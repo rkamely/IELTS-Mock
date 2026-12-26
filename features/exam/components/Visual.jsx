@@ -2,6 +2,12 @@
 import { useId, useState } from "react";
 import { Button, Modal } from "@/components/ui";
 import { Maximize2 } from "lucide-react";
+import {
+  DataTables,
+  Schematic,
+  BarChart,
+  ProcessDiagram,
+} from "./AdditionalVisuals";
 
 const palette = ["#195ac6", "#0e8d9f", "#9962c7", "#db8c27", "#65748a"];
 
@@ -603,6 +609,24 @@ function VisualContent({ visual, selected, onSelect }) {
       return <RainShadow visual={visual} />;
     case "pie-table":
       return <PieTable visual={visual} />;
+    case "data-tables":
+      return <DataTables visual={visual} />;
+    case "schematic":
+      return (
+        <Schematic visual={visual} selected={selected} onSelect={onSelect} />
+      );
+    case "bar-chart":
+      return <BarChart visual={visual} />;
+    case "process-diagram":
+      return <ProcessDiagram visual={visual} />;
+    case "composite":
+      return (
+        <div>
+          {visual.figures.map((figure, index) => (
+            <VisualContent key={index} visual={figure} />
+          ))}
+        </div>
+      );
     default:
       return null;
   }
@@ -612,7 +636,7 @@ export function Visual({ visual, selected, onSelect }) {
   if (!visual) return null;
   return (
     <div className="visual-wrapper">
-      {visual.type !== "map" && (
+      {!onSelect && (
         <Button
           type="button"
           variant="secondary"

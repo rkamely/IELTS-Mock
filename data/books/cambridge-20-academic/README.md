@@ -1,0 +1,8 @@
+# Cambridge IELTS 20 Academic import
+
+- Primary source: the supplied `Cambridge-IELTS-20-Academic-Zandi-English.pdf` and 16 corresponding `Test-*-Part-*-Zandi-English.mp3` recordings. Questions, passages and audio scripts were checked against this replacement PDF.
+- The replacement PDF omits Writing candidate responses and examiner comments. Those eight samples come from the earlier user-supplied Cambridge 20 PDF, matched to the same eight Writing prompts.
+- Test 1 Listening Part 1 omits the final exchange covering questions 8–10. Test 2 Listening Part 1 omits the sentence covering question 4. These passages were locally transcribed from the replacement recordings, and the answer-bearing words were matched to the answer keys.
+- The replacement PDF's Test 2 Listening answer table conflicts with the earlier PDF and the replacement audio script. The keys for questions 1, 22–26 and 28–30 follow the actual dialogue. For example, the speaker mentions needing a break at question 1, and the students describe unemployment at question 26. The replacement PDF also contains duplicated/misnumbered key rows. The supplied versions of Test 2 Reading question 3 differ between “hair” and “hairs”; both are retained.
+- The source shows a bar chart for Test 3 Writing Task 1 without printed exact yearly loan values. SVG bar heights are approximate readings of the original graph, while the pie chart percentages and category table are exact printed values.
+- Each final Listening track retains the full original audio for review. The stored examEnd values are based on the closing speech and verified one-minute paper-test announcements, so the shared simulator supplies its own two-minute check.
