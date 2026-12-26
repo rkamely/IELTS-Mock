@@ -7,21 +7,26 @@ import {
   ChevronRight,
   Clock,
 } from "lucide-react";
-import { durations, getExam } from "../../data/exams";
-import { Logo, SkillIcon, duration } from "./shared";
+import { durations } from "@/lib/exam";
+import { getBook, getExam } from "@/data/books";
+import { Button, Modal } from "@/components/ui";
+import { Logo, SkillIcon } from "@/components/branding/shared";
+import { duration } from "@/lib/format";
 import Listening, { ListeningAudio } from "./skills/Listening";
 import Reading from "./skills/Reading";
-import Writing from "./skills/Writing";
-import Speaking from "./skills/Speaking";
+import Writing from "@/features/exam/skills/Writing";
+import Speaking from "@/features/exam/skills/Speaking";
 export default function Exam({
-  test,
+  bookId,
+  testId,
   skill,
   sequence,
   index,
   onFinish,
   onExit,
 }) {
-  const exam = getExam(test, skill),
+  const book = getBook(bookId),
+    exam = getExam(bookId, testId, skill),
     isObjective = !!exam.answers,
     listen = skill === "Listening",
     speaking = skill === "Speaking",
@@ -229,7 +234,9 @@ export default function Exam({
       <header className="exam-header">
         <Logo />
         <div className="exam-title">
-          <span>Cambridge 21 · Test {test}</span>
+          <span>
+            {book.shortTitle} · Test {testId}
+          </span>
           <b>
             <SkillIcon skill={skill} />
             {skill}
@@ -241,12 +248,12 @@ export default function Exam({
             <span>{duration(remaining)}</span>
             <small>remaining</small>
           </div>
-          <button className="secondary" onClick={() => setExitConfirm(true)}>
+          <Button variant="secondary" onClick={() => setExitConfirm(true)}>
             Exit
-          </button>
-          <button className="primary" onClick={() => setConfirm(true)}>
+          </Button>
+          <Button onClick={() => setConfirm(true)}>
             Finish {skill} <ArrowRight size={16} />
-          </button>
+          </Button>
         </div>
       </header>
       <div className="exam-progress">
@@ -263,6 +270,7 @@ export default function Exam({
       {listen && (
         <ListeningAudio
           audioRef={audioRef}
+          bookId={bookId}
           track={track}
           trackIndex={trackIndex}
           trackCount={tracks.length}
@@ -371,64 +379,69 @@ export default function Exam({
               ))}
         </div>
         <div className="page-nav">
-          <button
-            className="icon-button"
+          <Button
+            variant="secondary"
+            size="icon"
             disabled={section === 0}
             onClick={previousPage}
             aria-label="Previous page"
           >
             <ChevronLeft />
-          </button>
-          <button
-            className="primary"
+          </Button>
+          <Button
             onClick={() => {
               if (recording) recordStop();
               nextPage();
             }}
           >
             Next <ChevronRight size={18} />
-          </button>
+          </Button>
         </div>
       </footer>
       {(confirm || exitConfirm) && (
-        <div className="modal-backdrop">
-          <div className="modal confirm-modal">
-            <h2>{exitConfirm ? "Leave this attempt?" : `Finish ${skill}?`}</h2>
-            <p>
-              {exitConfirm
-                ? "Your active attempt will be discarded."
-                : isObjective
-                  ? `You answered ${answered} of 40 questions. ${index < sequence.length - 1 ? "The next skill will begin immediately." : "Your results will be ready to review."}`
-                  : index < sequence.length - 1
-                    ? "The next skill will begin immediately."
-                    : "Your completed work will be ready to review."}
-            </p>
-            <div className="confirm-actions">
-              <button
-                className="secondary"
-                onClick={() => {
-                  setConfirm(false);
-                  setExitConfirm(false);
-                }}
-              >
-                Continue practice
-              </button>
-              <button
-                className="primary"
-                onClick={
-                  exitConfirm
-                    ? () => {
-                        recordStop();
-                        onExit();
-                      }
-                    : finish
-                }
-              >
-                {exitConfirm ? "Leave attempt" : "Submit section"}
-              </button>
-            </div>
+        <Modal
+          title={exitConfirm ? "Leave this attempt?" : `Finish ${skill}?`}
+          closeOnBackdrop={false}
+          onClose={() => {
+            setConfirm(false);
+            setExitConfirm(false);
+          }}
+          className="confirm-modal"
+        >
+          <h2>{exitConfirm ? "Leave this attempt?" : `Finish ${skill}?`}</h2>
+          <p>
+            {exitConfirm
+              ? "Your active attempt will be discarded."
+              : isObjective
+                ? `You answered ${answered} of 40 questions. ${index < sequence.length - 1 ? "The next skill will begin immediately." : "Your results will be ready to review."}`
+                : index < sequence.length - 1
+                  ? "The next skill will begin immediately."
+                  : "Your completed work will be ready to review."}
+          </p>
+          <div className="confirm-actions">
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setConfirm(false);
+                setExitConfirm(false);
+              }}
+            >
+              Continue practice
+            </Button>
+            <Button
+              onClick={
+                exitConfirm
+                  ? () => {
+                      recordStop();
+                      onExit();
+                    }
+                  : finish
+              }
+            >
+              {exitConfirm ? "Leave attempt" : "Submit section"}
+            </Button>
           </div>
-        </div>
+        </Modal>
       )}
     </div>
   );

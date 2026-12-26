@@ -1,8 +1,11 @@
 "use client";
 import { AudioLines, Play, Volume2 } from "lucide-react";
-import { QuestionSet } from "../ui/Questions";
+import { getAudioUrl } from "@/data/books";
+import { Button, Badge } from "@/components/ui";
+import { QuestionSet } from "@/features/exam/components/Questions";
 export function ListeningAudio({
   audioRef,
+  bookId,
   track,
   trackIndex,
   trackCount,
@@ -38,7 +41,7 @@ export function ListeningAudio({
         <>
           <audio
             ref={audioRef}
-            src={`/audio/${track.file}`}
+            src={getAudioUrl(bookId, track)}
             onEnded={onAudioEnd}
             onError={() => setAudioState("blocked")}
             preload="auto"
@@ -59,8 +62,8 @@ export function ListeningAudio({
             />
           </label>
           {audioState === "blocked" && (
-            <button
-              className="primary small"
+            <Button
+              size="sm"
               onClick={() =>
                 audioRef.current
                   .play()
@@ -69,7 +72,7 @@ export function ListeningAudio({
               }
             >
               <Play size={16} /> Play audio
-            </button>
+            </Button>
           )}
         </>
       )}
@@ -100,7 +103,7 @@ export default function Listening({
               Questions {part.range[0]}–{part.range[1]}
             </h2>
           </div>
-          <span className="page-chip">{answered}/40 answered</span>
+          <Badge className="page-chip">{answered}/40 answered</Badge>
         </div>
         <QuestionSet groups={part.groups} {...questionProps} />
       </section>

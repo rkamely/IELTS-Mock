@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
-import { ArrowDown, Flag, GripVertical, X } from "lucide-react";
+import { Input, Select, Radio, Checkbox } from "@/components/ui";
+import { ArrowDown, Flag, GripVertical } from "lucide-react";
 import { Visual } from "./Visual";
 
 export function FlagButton({ number, flags, onFlag }) {
@@ -27,7 +28,8 @@ function InlineControl({ number, answers, onAnswer, flags, onFlag, options }) {
     <span className="inline-control" id={`question-${number}`}>
       <QuestionNumber number={number} answered={!!answers[number]} />
       {options ? (
-        <select
+        <Select
+          size="compact"
           aria-label={`Answer ${number}`}
           id={`answer-${number}`}
           value={answers[number] || ""}
@@ -49,9 +51,10 @@ function InlineControl({ number, answers, onAnswer, flags, onFlag, options }) {
               {o.value} – {o.text}
             </option>
           ))}
-        </select>
+        </Select>
       ) : (
-        <input
+        <Input
+          size="compact"
           id={`answer-${number}`}
           aria-label={`Answer ${number}`}
           value={answers[number] || ""}
@@ -113,8 +116,7 @@ function RadioQuestion({ question, answers, onAnswer, flags, onFlag }) {
             className={`choice-label ${answers[number] === o.value ? "checked" : ""}`}
             key={o.value}
           >
-            <input
-              type="radio"
+            <Radio
               name={`answer-${number}`}
               id={i === 0 ? `answer-${number}` : undefined}
               checked={answers[number] === o.value}
@@ -166,9 +168,8 @@ function MultiChoice({ group, answers, onMulti, flags, onFlag }) {
             className={`choice-label ${values.includes(o.value) ? "checked" : ""}`}
             key={o.value}
           >
-            <input
+            <Checkbox
               id={i === 0 ? `answer-${a}` : undefined}
-              type="checkbox"
               checked={values.includes(o.value)}
               disabled={values.length >= max && !values.includes(o.value)}
               onChange={() => toggle(o.value)}
@@ -211,7 +212,8 @@ function Matching({ group, answers, onAnswer, flags, onFlag }) {
           >
             <QuestionNumber number={q.number} answered={!!answers[q.number]} />
             <span>{q.text}</span>
-            <select
+            <Select
+              size="compact"
               id={`answer-${q.number}`}
               aria-label={`Answer ${q.number}`}
               value={answers[q.number] || ""}
@@ -235,7 +237,7 @@ function Matching({ group, answers, onAnswer, flags, onFlag }) {
                   {o.value !== o.text ? ` – ${o.text}` : ""}
                 </option>
               ))}
-            </select>
+            </Select>
             <FlagButton number={q.number} flags={flags} onFlag={onFlag} />
           </div>
         ))}

@@ -1,11 +1,14 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Check, CheckCircle2, ChevronRight, X } from "lucide-react";
-import { getExam, grade, band } from "../../data/exams";
-import { Logo, SkillIcon, pad, wordCount } from "./shared";
-import { SourceText } from "./ui/SourceText";
-import { WritingPrompt } from "./skills/Writing";
-import { SpeakingPrompt } from "./skills/Speaking";
+import { grade, band } from "@/lib/exam";
+import { getBook, getExam, getAudioUrl } from "@/data/books";
+import { Button, Checkbox, Card } from "@/components/ui";
+import { Logo, SkillIcon } from "@/components/branding/shared";
+import { pad, wordCount } from "@/lib/format";
+import { SourceText } from "@/features/exam/components/SourceText";
+import { WritingPrompt } from "@/features/exam/skills/Writing";
+import { SpeakingPrompt } from "@/features/exam/skills/Speaking";
 export default function Review({ result, onExit }) {
   const [skill, setSkill] = useState(result.sequence[0]),
     [question, setQuestion] = useState(1),
@@ -13,7 +16,8 @@ export default function Review({ result, onExit }) {
     [showSource, setShowSource] = useState("evidence"),
     [onlyWrong, setOnlyWrong] = useState(false);
   const reviewScroll = useRef(null);
-  const exam = getExam(result.test, skill),
+  const book = getBook(result.bookId),
+    exam = getExam(result.bookId, result.testId, skill),
     answers = result.results[skill].answers || {},
     objective = !!exam.answers,
     score = objective
@@ -91,12 +95,14 @@ export default function Review({ result, onExit }) {
       <header className="exam-header">
         <Logo />
         <div className="exam-title">
-          <span>Cambridge 21 · Test {result.test}</span>
+          <span>
+            {book.shortTitle} · Test {result.testId}
+          </span>
           <b>Practice review</b>
         </div>
-        <button className="secondary" onClick={onExit}>
+        <Button variant="secondary" onClick={onExit}>
           <ArrowLeft size={17} /> Practice library
-        </button>
+        </Button>
       </header>
       <main className="review-main">
         <div className="review-hero">
@@ -156,12 +162,11 @@ export default function Review({ result, onExit }) {
               </div>
             </div>
             <div className="review-grid">
-              <section className="review-questions">
+              <Card as="section" className="review-questions">
                 <div className="review-card-header">
                   <h2>Answer review</h2>
                   <label>
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       checked={onlyWrong}
                       onChange={(e) => setOnlyWrong(e.target.checked)}
                     />{" "}
@@ -205,8 +210,8 @@ export default function Review({ result, onExit }) {
                     );
                   })}
                 </div>
-              </section>
-              <section className="review-source">
+              </Card>
+              <Card as="section" className="review-source">
                 <div className="review-card-header">
                   <div>
                     <h2>Question {question}</h2>
@@ -276,14 +281,14 @@ export default function Review({ result, onExit }) {
                             <audio
                               controls
                               preload="none"
-                              src={`/audio/${t.file}`}
+                              src={getAudioUrl(result.bookId, t)}
                             />
                           </div>
                         ))}
                     </div>
                   )}
                 </div>
-              </section>
+              </Card>
             </div>
           </>
         ) : (
@@ -300,7 +305,7 @@ export default function Review({ result, onExit }) {
               ))}
             </div>
             <div className="review-grid writing-review">
-              <section className="review-questions">
+              <Card as="section" className="review-questions">
                 <div className="review-card-header">
                   <h2>Your {skill === "Writing" ? "response" : "practice"}</h2>
                   {skill === "Writing" && (
@@ -322,8 +327,8 @@ export default function Review({ result, onExit }) {
                 ) : (
                   <SpeakingPrompt part={part} />
                 )}
-              </section>
-              <section className="review-source">
+              </Card>
+              <Card as="section" className="review-source">
                 <div className="review-card-header">
                   <h2>
                     {skill === "Writing"
@@ -369,7 +374,7 @@ export default function Review({ result, onExit }) {
                       "Pronunciation",
                     ].map((s) => (
                       <label key={s}>
-                        <input type="checkbox" /> {s}
+                        <Checkbox /> {s}
                       </label>
                     ))}
                     <p>
@@ -378,7 +383,7 @@ export default function Review({ result, onExit }) {
                     </p>
                   </div>
                 )}
-              </section>
+              </Card>
             </div>
           </>
         )}

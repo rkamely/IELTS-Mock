@@ -1,6 +1,7 @@
 "use client";
 import { Clock, Mic, Square } from "lucide-react";
-import { duration } from "../shared";
+import { Button, Textarea } from "@/components/ui";
+import { duration } from "@/lib/format";
 export function SpeakingPrompt({ part }) {
   return <div className="speaking-prompt">{part.prompt}</div>;
 }
@@ -72,19 +73,16 @@ export default function Speaking({
               </span>
               <b>{duration(phaseRemaining)}</b>
               {speakingPhase === "prepare" && (
-                <button
-                  className="secondary"
+                <Button
+                  variant="secondary"
                   onClick={() => setSpeakingPhase("talk")}
                 >
                   Start speaking
-                </button>
+                </Button>
               )}
             </div>
           )}
-          <button
-            className="primary"
-            onClick={recording ? recordStop : startRecording}
-          >
+          <Button onClick={recording ? recordStop : startRecording}>
             {recording ? (
               <>
                 <Square size={18} /> Stop recording
@@ -94,10 +92,10 @@ export default function Speaking({
                 <Mic size={18} /> Start recording
               </>
             )}
-          </button>
+          </Button>
           {recordError && <p className="error">{recordError}</p>}
           {recordings[section] && <audio controls src={recordings[section]} />}
-          <textarea
+          <Textarea
             value={answers[section] || ""}
             onChange={(e) => onAnswer(section, e.target.value)}
             placeholder="Optional preparation notes"

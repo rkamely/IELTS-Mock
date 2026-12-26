@@ -1,0 +1,390 @@
+@reference "../../styles/theme.css";
+
+.exam-layout {
+  height: 100dvh;
+  @apply flex flex-col overflow-hidden;
+  background: #f2f3f5;
+}
+.exam-header {
+  @apply bg-white flex items-center justify-between gap-5;
+  padding: 13px 25px;
+  border-bottom: 1px solid var(--line);
+  min-height: 70px;
+}
+.exam-title {
+  @apply grid;
+  gap: 3px;
+  @apply text-center;
+}
+.exam-title > span {
+  font-size: 11px;
+  color: #657791;
+}
+.exam-title > b {
+  @apply flex items-center justify-center;
+  gap: 7px;
+  font-size: 17px;
+}
+.exam-title .skill-icon {
+  width: 25px;
+  height: 25px;
+}
+.exam-header-actions {
+  @apply flex items-center gap-2.5;
+}
+.timer {
+  @apply flex items-center gap-1.5 font-extrabold;
+  font-variant-numeric: tabular-nums;
+  color: #05295f;
+}
+.timer small {
+  color: #74859e;
+  font-size: 10px;
+  @apply font-normal;
+}
+.timer.urgent {
+  color: #c84a35;
+}
+.exam-progress {
+  @apply flex justify-center gap-5 bg-white;
+  padding: 11px;
+  border-bottom: 1px solid var(--line);
+}
+.exam-progress > div {
+  @apply flex items-center;
+  gap: 5px;
+  color: #8b99af;
+  font-size: 12px;
+}
+.exam-progress > div span {
+  width: 20px;
+  height: 20px;
+  @apply grid place-items-center;
+  border: 1px solid #dbdee3;
+  @apply rounded-full;
+  font-size: 10px;
+}
+.exam-progress .current {
+  color: #002e73;
+  @apply font-bold;
+}
+.exam-progress .current span {
+  background: #002e73;
+  @apply text-white;
+  border-color: #002e73;
+}
+.exam-progress .done {
+  color: #003380;
+}
+.audio-strip {
+  @apply flex items-center;
+  gap: 22px;
+  padding: 10px 24px;
+  background: #e4e9f0;
+  border-bottom: 1px solid #d2d9e4;
+}
+.audio-playing {
+  @apply flex;
+  gap: 11px;
+  @apply items-center flex-1;
+}
+.audio-symbol {
+  @apply grid place-items-center text-white;
+  background: #053377;
+  width: 40px;
+  height: 40px;
+  border-radius: 9px;
+  animation: pulse 2s infinite;
+}
+.audio-playing b,
+.audio-playing small {
+  @apply block;
+  font-size: 13px;
+}
+.audio-playing small {
+  font-size: 11px;
+  color: #5d6e87;
+  margin-top: 4px;
+}
+.volume {
+  @apply flex items-center;
+  gap: 7px;
+  @apply text-brand;
+}
+.volume input {
+  width: 90px;
+  accent-color: var(--brand);
+}
+.audio-count {
+  font-size: 12px;
+  color: #57677e;
+}
+.section-tabs {
+  @apply flex gap-2 bg-white;
+  padding: 10px 24px;
+  border-bottom: 1px solid var(--line);
+}
+.section-tabs button {
+  @apply flex items-center;
+  gap: 9px;
+  @apply border border-line;
+  border-radius: 7px;
+  @apply bg-white;
+  padding: 9px 16px;
+  font-size: 13px;
+  @apply font-bold;
+}
+.section-tabs button small {
+  font-size: 10px;
+  color: #73849e;
+}
+.section-tabs button.active {
+  background: #e4eaf2;
+  border-color: #b3c2d8;
+  color: #002a6a;
+}
+.exam-body {
+  @apply grid;
+  grid-template-columns: 1fr 1fr;
+  @apply flex-1 min-h-0;
+  gap: 1px;
+  background: #dce0e5;
+}
+.exam-pane {
+  @apply overflow-auto;
+  background: #f5f6f8;
+  padding: 20px 24px;
+  scrollbar-color: #afb9c8 transparent;
+}
+.answer-pane {
+  @apply bg-white;
+}
+.pane-title {
+  @apply flex justify-between items-center;
+  gap: 7px;
+  margin-bottom: 17px;
+}
+.pane-title .eyebrow {
+  margin-bottom: 5px;
+}
+.pane-title h2 {
+  font-size: 21px;
+}
+.page-chip {
+  @apply rounded-md;
+  padding: 7px 9px;
+  background: #e9ecf0;
+  color: #57667d;
+  font-size: 11px;
+  @apply flex items-center;
+  gap: 5px;
+  @apply whitespace-nowrap;
+}
+.q-num {
+  @apply grid place-items-center flex-none;
+  width: 31px;
+  height: 31px;
+  background: #edeff2;
+  color: #4b586b;
+  border-radius: 7px;
+  @apply font-bold;
+  font-size: 12px;
+}
+.flag-button {
+  background: none;
+  @apply border-0;
+  color: #919eb2;
+  padding: 7px;
+}
+.flag-button.flagged {
+  color: #b97618;
+}
+.exam-footer {
+  @apply flex items-center justify-between bg-white;
+  border-top: 1px solid var(--line);
+  @apply gap-3;
+  padding: 10px 20px;
+}
+.question-nav {
+  @apply flex gap-1 flex-wrap;
+}
+.question-nav button {
+  min-width: 29px;
+  height: 29px;
+  font-size: 11px;
+  @apply border border-line;
+  background: #f6f7f9;
+  border-radius: 5px;
+  @apply relative;
+}
+.question-nav button.in-part {
+  border-color: #003380;
+  color: #003380;
+  @apply font-bold;
+}
+.question-nav button.answered {
+  background: #053276;
+  @apply text-white;
+}
+.question-nav button.flagged:after {
+  content: "";
+  @apply absolute;
+  right: 2px;
+  top: 2px;
+  width: 6px;
+  height: 6px;
+  @apply rounded-full;
+  background: #eeaa36;
+}
+.page-nav {
+  @apply flex gap-1.5;
+}
+.page-nav [data-ui="button"]:first-child {
+  @apply p-2;
+}
+.writing-meta {
+  @apply flex justify-between;
+  font-size: 12px;
+  color: #5e6f88;
+  @apply p-3;
+  background: #eaedf2;
+  @apply rounded-lg;
+  margin-bottom: 10px;
+}
+.essay {
+  @apply w-full;
+  height: calc(100% - 102px);
+  min-height: 280px;
+  @apply p-5;
+  line-height: 1.8;
+  @apply border border-line;
+  border-radius: 9px;
+  resize: vertical;
+}
+.speaking-box {
+  @apply grid justify-items-center;
+  gap: 15px;
+  padding: 40px 15px;
+  @apply text-center;
+}
+.speaking-orb {
+  @apply grid place-items-center;
+  width: 95px;
+  height: 95px;
+  @apply rounded-full;
+  background: #e3e9f2;
+  @apply text-brand;
+}
+.speaking-box p {
+  font-size: 14px;
+  max-width: 360px;
+}
+.speaking-box textarea {
+  @apply w-full;
+  min-height: 150px;
+  @apply p-3 border border-line rounded-lg;
+}
+.confirm-actions {
+  @apply flex gap-2 justify-end;
+}
+.speaking-box audio {
+  @apply w-full;
+}
+@media (max-width: 1050px) {
+  .exam-header .logo {
+    font-size: 19px;
+  }
+  .timer small {
+    @apply hidden;
+  }
+  .question-nav button {
+    min-width: 23px;
+    height: 25px;
+  }
+}
+@media (max-width: 760px) {
+  .exam-header {
+    @apply gap-2;
+    padding: 9px;
+    @apply flex-wrap;
+  }
+  .exam-header .logo {
+    @apply hidden;
+  }
+  .exam-title {
+    @apply text-left;
+  }
+  .exam-title > b {
+    justify-content: flex-start;
+  }
+  .exam-header-actions {
+    gap: 5px;
+  }
+  .exam-header-actions [data-ui="button"],
+  .exam-header-actions [data-variant="secondary"] {
+    @apply p-2;
+    font-size: 11px;
+  }
+  .timer {
+    font-size: 13px;
+  }
+  .audio-strip {
+    padding: 9px;
+    @apply gap-1.5;
+  }
+  .audio-count,
+  .volume {
+    @apply hidden;
+  }
+  .section-tabs {
+    @apply p-2 overflow-auto;
+  }
+  .section-tabs button {
+    @apply p-2 whitespace-nowrap;
+  }
+  .exam-body {
+    @apply grid-cols-1 overflow-auto block;
+  }
+  .exam-pane {
+    @apply overflow-visible;
+    padding: 13px;
+  }
+  .exam-footer {
+    @apply p-2;
+    gap: 5px;
+  }
+  .question-nav {
+    max-height: 55px;
+    @apply overflow-auto;
+  }
+  .confirm-actions {
+    @apply flex-wrap;
+  }
+}
+.speaking-prompt {
+  @apply whitespace-pre-wrap;
+  line-height: 1.9;
+  @apply bg-white border border-line;
+  border-radius: 11px;
+  padding: 27px;
+  font-size: 16px;
+  max-width: 680px;
+  @apply m-auto;
+}
+.phase-timer {
+  @apply flex items-center gap-2;
+  padding: 10px;
+  border: 1px solid #d5dce7;
+  border-radius: 9px;
+  @apply text-brand;
+  font-size: 13px;
+  background: #f3f5f8;
+}
+.phase-timer b {
+  font-variant-numeric: tabular-nums;
+  font-size: 17px;
+}
+.phase-timer button {
+  padding: 7px;
+  font-size: 11px;
+}

@@ -1,6 +1,7 @@
 "use client";
 import { useId, useState } from "react";
-import { Maximize2, X } from "lucide-react";
+import { Button, Modal } from "@/components/ui";
+import { Maximize2 } from "lucide-react";
 
 const palette = ["#195ac6", "#0e8d9f", "#9962c7", "#db8c27", "#65748a"];
 
@@ -612,34 +613,27 @@ export function Visual({ visual, selected, onSelect }) {
   return (
     <div className="visual-wrapper">
       {visual.type !== "map" && (
-        <button
+        <Button
           type="button"
-          className="secondary visual-expand"
+          variant="secondary"
+          className="visual-expand"
           onClick={() => setExpanded(true)}
         >
           <Maximize2 size={14} /> Expand visual
-        </button>
+        </Button>
       )}
       <VisualContent visual={visual} selected={selected} onSelect={onSelect} />
       {expanded && (
-        <div className="modal-backdrop" onClick={() => setExpanded(false)}>
-          <div
-            className="modal visual-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-label={visual.title}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              className="icon-button modal-close"
-              aria-label="Close visual"
-              onClick={() => setExpanded(false)}
-            >
-              <X />
-            </button>
-            <VisualContent visual={visual} />
-          </div>
-        </div>
+        <Modal
+          title={visual.title}
+          onClose={() => setExpanded(false)}
+          showClose
+          closeLabel="Close visual"
+          wide
+          className="visual-modal"
+        >
+          <VisualContent visual={visual} />
+        </Modal>
       )}
     </div>
   );

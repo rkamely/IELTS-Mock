@@ -1,5 +1,6 @@
 "use client";
 import { useRef, useState } from "react";
+import { Button } from "@/components/ui";
 import { Highlighter, Eraser } from "lucide-react";
 
 function MarkedText({ text, ranges }) {
@@ -85,23 +86,23 @@ export function SourceText({
     >
       {highlightable && (
         <div className="highlight-toolbar">
-          <button
+          <Button
             type="button"
-            className="secondary"
+            variant="secondary"
             disabled={!selection}
             onMouseDown={(e) => e.preventDefault()}
             onClick={highlight}
           >
             <Highlighter size={15} /> Highlight selection
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
-            className="secondary"
+            variant="secondary"
             disabled={!Object.keys(highlights).length}
             onClick={() => onHighlights({})}
           >
             <Eraser size={15} /> Clear highlights
-          </button>
+          </Button>
         </div>
       )}
       {blocks.map((b, i) => {

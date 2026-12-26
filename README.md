@@ -1,6 +1,6 @@
-# Bandroom — Cambridge IELTS 21 Academic
+# Bandroom — Cambridge IELTS Academic
 
-Frontend-only Next.js IELTS practice app. The runtime uses structured constants and the supplied MP3 recordings. The source PDF is only a local development input.
+Frontend-only Next.js practice app with JSX and Tailwind CSS v4. The runtime uses structured constants and supplied MP3 recordings. Cambridge IELTS 21 Academic is the first registered book.
 
 ## Run locally
 
@@ -22,15 +22,45 @@ Deploy the generated `out/` directory to a static host. There is no application 
 
 ## Architecture
 
-- `data/tests/test-1.constants.js` through `test-4.constants.js`: each test's passage text, question groups, answer keys, audio order, transcripts, evidence references, Writing tasks and sample answers, Speaking prompts and chart data.
-- `data/exams.js`: lookup, grading and estimated band conversion.
-- `app/components/Exam.js`: shared exam session, navigation, timing and transitions.
-- `app/components/skills/`: the separate Listening, Reading, Writing and Speaking renderers.
-- `app/components/ui/`: reusable interactive question controls, tables, matching, source text, highlighting and SVG visuals with the shared UI kit stylesheet.
-- `app/components/Review.js`: answer grading, text-based source evidence, transcript replay and Writing samples.
-- `public/audio/`: supplied audio files used by the app.
+```text
+app/                        Next.js App Router entry points (.jsx)
+components/
+  ui/                       Reusable Tailwind UI primitives
+  branding/                 Logo and skill icons
+features/
+  library/                  Workspace, book selector, test cards and attempt history
+  exam/
+    Exam.jsx                Exam session, timing and navigation
+    skills/                 Listening, Reading, Writing and Speaking renderers
+    components/             Question types, source text and interactive SVG figures
+  review/                   Results and source evidence
+styles/
+  theme.css                 Tailwind v4 design tokens and source configuration
+  base.css                  Shared typography and accessible interaction styles
+data/
+  books/
+    index.js                Book registry and lookup functions
+    cambridge-21-academic/
+      index.js              Book metadata and test registration
+      tests/                Separate constants file per test
+lib/                        Grading, formatting and backward-compatible local history
+public/audio/<book-id>/      Audio files isolated by book
+scripts/                    Local PDF extraction and data validation
+```
 
-## Question types
+`components/ui` contains consistent `Button`, `Card`, `Badge`, `Input`, `Select`, `Textarea`, `Radio`, `Checkbox` and `Modal` components. Build future screens with these primitives and Tailwind utilities. Feature styles use `@apply` only where a shared selector or complex layout is useful, with theme references to the common design tokens. Adjust the main colors, type and radius in `styles/theme.css`.
+
+## Add another Cambridge book
+
+1. Create a book folder in `data/books/`, for example `cambridge-20-academic`, and a `tests/` subfolder. Follow the structure of the existing Cambridge 21 test constants for question groups, answer keys, audio tracks, passage text, transcripts, evidence references, Writing tasks and sample answers, Speaking prompts and chart data.
+2. Add the source-derived audio tracks to `public/audio/cambridge-20-academic/`. Each Listening track's `file` is relative to that book's `audioDirectory`.
+3. Create the book's `index.js` with an immutable unique `id`, book number, title, short title, module, edition, audio directory and the array of actual tests. Each test has a numeric `id` unique within that book and its four skill objects. Use real extracted test data, not placeholders.
+4. Import the book into `data/books/index.js` and add it to the `books` array. The library then exposes the book selector automatically. Exam, Review and history lookup use both `bookId` and `testId`, so identical test numbers in different books do not collide.
+5. Run `npm run validate:data`. The validator checks every registered test, question number, answer option, evidence reference, sample and audio file. Only a genuinely new visual format requires adding a new renderer to the existing SVG components.
+
+Completed legacy attempts that predate the book registry are interpreted as Cambridge 21 Academic and remain reviewable.
+
+## Question types and practice
 
 - Inline inputs inside notes, forms, summaries, flowcharts and HTML tables.
 - Native single-answer radios, limited-count multiple-answer checkboxes and true/false/not given or yes/no/not given groups.

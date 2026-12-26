@@ -1,0 +1,167 @@
+@reference "./theme.css";
+:root {
+  --ink: var(--color-ink);
+  --muted: var(--color-muted);
+  --brand: var(--color-brand);
+  --brand-hover: var(--color-brand-hover);
+  --accent: var(--color-accent);
+  --line: var(--color-line);
+  --paper: var(--color-paper);
+  --white: var(--color-white);
+}
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+  html,
+  body {
+    @apply m-0 min-h-full;
+    @apply font-sans;
+    @apply text-ink bg-paper;
+    line-height: normal;
+  }
+  button,
+  input,
+  textarea,
+  select {
+    font: inherit;
+  }
+  button {
+    @apply cursor-pointer;
+    transition:
+      background 0.18s,
+      transform 0.18s,
+      border 0.18s;
+    color: inherit;
+  }
+  button:disabled {
+    opacity: 0.35;
+    @apply cursor-not-allowed;
+  }
+  button:focus-visible,
+  input:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible {
+    outline: 2px solid #347cf1;
+    outline-offset: 3px;
+  }
+  button:hover:not(:disabled) {
+    filter: brightness(0.98);
+  }
+  button:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+  h1,
+  h2,
+  h3,
+  p {
+    @apply m-0;
+  }
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.045em;
+  }
+  h1 {
+    font-size: clamp(38px, 4.4vw, 65px);
+    line-height: 1.04;
+    font-weight: 750;
+  }
+  h2 {
+    font-size: 28px;
+    line-height: 1.12;
+    font-weight: 700;
+  }
+  h3 {
+    font-size: 22px;
+    font-weight: 700;
+  }
+  p {
+    @apply text-muted;
+    line-height: 1.55;
+  }
+}
+.accent {
+  @apply text-accent;
+}
+.online-dot {
+  @apply inline-block;
+  width: 8px;
+  height: 8px;
+  background: #347cf1;
+  @apply rounded-full;
+  box-shadow: 0 0 0 4px #dce4ef;
+  @apply flex-none;
+}
+.eyebrow {
+  @apply flex items-center gap-2;
+  letter-spacing: 1.8px;
+  font-size: 10px;
+  color: #214375;
+  @apply font-extrabold;
+  margin-bottom: 16px;
+}
+.eyebrow > span {
+  width: 7px;
+  height: 7px;
+  @apply rounded-full;
+  background: #164d9f;
+}
+.card-top {
+  @apply flex justify-between items-center gap-2.5;
+}
+footer {
+  font-size: 11px;
+  color: #7a8aa2;
+  padding: 23px 0;
+}
+.modal-backdrop {
+  animation: fade 0.2s ease;
+}
+.modal {
+  animation: slide 0.25s ease;
+}
+.modal .eyebrow {
+  margin-bottom: 10px;
+}
+.modal h2 {
+  font-size: 32px;
+}
+.modal p {
+  margin: 8px 0 19px;
+  font-size: 14px;
+}
+.error {
+  color: #a83232 !important;
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes slide {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes pulse {
+  50% {
+    box-shadow: 0 0 0 5px #1758c524;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

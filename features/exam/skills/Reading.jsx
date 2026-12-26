@@ -1,8 +1,9 @@
 "use client";
 import { useState } from "react";
+import { Badge } from "@/components/ui";
 import { BookOpen } from "lucide-react";
-import { QuestionSet } from "../ui/Questions";
-import { SourceText } from "../ui/SourceText";
+import { QuestionSet } from "@/features/exam/components/Questions";
+import { SourceText } from "@/features/exam/components/SourceText";
 export default function Reading({
   part,
   section,
@@ -20,9 +21,9 @@ export default function Reading({
             <span className="eyebrow plain">READING PASSAGE {section + 1}</span>
             <h2>{part.title}</h2>
           </div>
-          <span className="page-chip">
+          <Badge className="page-chip">
             <BookOpen size={15} /> Passage {section + 1}
-          </span>
+          </Badge>
         </div>
         <p className="passage-instruction">
           You should spend about 20 minutes on Questions {part.range[0]}–
@@ -46,7 +47,7 @@ export default function Reading({
               Questions {part.range[0]}–{part.range[1]}
             </h2>
           </div>
-          <span className="page-chip">{answered}/40 answered</span>
+          <Badge className="page-chip">{answered}/40 answered</Badge>
         </div>
         <QuestionSet groups={part.groups} {...questionProps} />
       </section>

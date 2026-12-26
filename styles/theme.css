@@ -1,0 +1,21 @@
+@import "tailwindcss" source(none);
+
+@source "../app";
+@source "../components";
+@source "../features";
+
+@theme {
+  --font-sans: Arial, Helvetica, sans-serif;
+  --color-brand: #1758c5;
+  --color-brand-hover: #1248a4;
+  --color-brand-soft: #e8f0fd;
+  --color-accent: #2876e8;
+  --color-ink: #18263d;
+  --color-muted: #64748b;
+  --color-line: #e0e7f2;
+  --color-paper: #f5f8fc;
+  --color-danger: #b14e38;
+  --color-danger-soft: #fce8e2;
+  --color-warning: #b97618;
+  --radius-panel: 0.875rem;
+}

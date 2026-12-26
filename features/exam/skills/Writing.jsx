@@ -1,10 +1,13 @@
 "use client";
-import { Visual } from "../ui/Visual";
-import { wordCount } from "../shared";
+import { Visual } from "@/features/exam/components/Visual";
+import { Badge, Textarea } from "@/components/ui";
+import { wordCount } from "@/lib/format";
 export function WritingPrompt({ part }) {
   return (
     <article className="writing-prompt">
-      <span className="page-chip">Suggested time: {part.minutes} minutes</span>
+      <Badge className="page-chip">
+        Suggested time: {part.minutes} minutes
+      </Badge>
       <h3>{part.title}</h3>
       <div className="writing-topic">{part.prompt}</div>
       <p>{part.instructions}</p>
@@ -43,7 +46,7 @@ export default function Writing({
           <span>Minimum {part.minimum} words</span>
           <span>{wordCount(answers[section])} words</span>
         </div>
-        <textarea
+        <Textarea
           className="essay"
           value={answers[section] || ""}
           onChange={(e) => onAnswer(section, e.target.value)}

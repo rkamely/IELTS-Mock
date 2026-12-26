@@ -1,0 +1,598 @@
+@reference "../../styles/theme.css";
+
+.dashboard {
+  @apply flex min-h-screen;
+}
+.sidebar {
+  width: 242px;
+  @apply bg-white;
+  border-right: 1px solid var(--line);
+  @apply fixed;
+  inset: 0 auto 0 0;
+  padding: 33px 21px;
+  @apply flex flex-col;
+  z-index: 5;
+}
+.nav-caption {
+  font-size: 10px;
+  letter-spacing: 1.7px;
+  color: #7989a2;
+  @apply font-bold;
+  margin: 59px 0 13px 10px;
+}
+.sidebar nav {
+  @apply grid;
+  gap: 7px;
+}
+.sidebar nav button {
+  @apply border-0 bg-transparent flex items-center gap-3;
+  font-size: 14px;
+  padding: 13px 12px;
+  border-radius: 9px;
+  @apply text-left;
+  color: #596981;
+  @apply font-semibold;
+}
+.sidebar nav button.active {
+  background: #e5ebf4;
+  @apply text-brand;
+}
+.sidebar-bottom {
+  @apply mt-auto grid;
+  gap: 21px;
+}
+.small-card,
+.profile {
+  @apply flex items-center gap-2.5;
+  font-size: 12px;
+}
+.small-card {
+  padding: 14px;
+  background: #f3f4f6;
+  @apply border border-line;
+  border-radius: 11px;
+}
+.small-card p,
+.profile p {
+  font-size: 11px;
+}
+.avatar {
+  width: 37px;
+  height: 37px;
+  @apply rounded-full;
+  background: #dfe5ed;
+  @apply grid place-items-center font-extrabold text-brand;
+}
+.profile {
+  border-top: 1px solid var(--line);
+  padding-top: 17px;
+}
+.main {
+  margin-left: 242px;
+  width: calc(100% - 242px);
+}
+.topbar {
+  height: 74px;
+  padding: 0 40px;
+  @apply bg-white;
+  border-bottom: 1px solid var(--line);
+  @apply flex items-center justify-between;
+}
+.topbar > div,
+.breadcrumb,
+.local-badge {
+  @apply flex items-center;
+  gap: 9px;
+}
+.breadcrumb {
+  font-size: 13px;
+  color: #7a8aa2;
+}
+.breadcrumb b {
+  color: #2e3641;
+}
+.local-badge {
+  color: #57677e;
+  font-size: 12px;
+}
+.mobile-toggle {
+  @apply hidden;
+}
+.content {
+  max-width: 1450px;
+  padding: 36px 40px 0;
+  @apply m-auto;
+}
+.intro {
+  background: #e8f0fd;
+  border: 1px solid #dfe3ea;
+  border-radius: 22px;
+  @apply relative overflow-hidden;
+  min-height: 280px;
+  @apply flex items-center;
+  padding: 35px 36px;
+}
+.intro > div:first-child {
+  @apply relative;
+  z-index: 1;
+  max-width: 650px;
+}
+.intro p {
+  max-width: 470px;
+  margin-top: 17px;
+  font-size: 15px;
+  line-height: 1.65;
+  color: #5a6a82;
+}
+.hero-art {
+  @apply absolute;
+  width: 43%;
+  inset: 0 0 0 auto;
+  @apply overflow-hidden;
+  min-width: 320px;
+}
+.orbit {
+  @apply absolute;
+  border: 1px solid #bec7d5;
+  @apply rounded-full;
+  width: 410px;
+  height: 410px;
+  top: -35px;
+  right: -60px;
+  transform: rotate(-25deg);
+}
+.orbit-b {
+  width: 350px;
+  height: 350px;
+  top: -5px;
+  right: -30px;
+}
+.orbit-c {
+  width: 290px;
+  height: 290px;
+  top: 25px;
+  @apply right-0;
+}
+.hero-book {
+  @apply absolute;
+  top: 29px;
+  right: 16%;
+  width: 160px;
+  height: 216px;
+  background: linear-gradient(145deg, #2769d4, #103a87);
+  @apply text-white;
+  border-radius: 5px 13px 13px 5px;
+  padding: 24px 20px;
+  transform: rotate(11deg);
+  box-shadow:
+    10px 20px 30px #23344d40,
+    inset 5px 0 #ffffff25,
+    7px 4px #d2d9e3;
+  @apply overflow-hidden;
+}
+.book-text {
+  font-size: 17px;
+  @apply font-bold;
+  letter-spacing: 1px;
+  line-height: 1.25;
+}
+.book-number {
+  font-size: 85px;
+  letter-spacing: -7px;
+  line-height: 1.1;
+  @apply font-extrabold;
+}
+.book-number span {
+  color: #adcfff;
+}
+.hero-book small {
+  font-size: 10px;
+  letter-spacing: 2px;
+}
+.book-lines {
+  width: 160px;
+  height: 90px;
+  @apply absolute;
+  bottom: -45px;
+  right: -20px;
+  transform: rotate(-30deg);
+  background: repeating-linear-gradient(
+    0deg,
+    #ffffff25 0 1px,
+    transparent 1px 5px
+  );
+}
+.floating-card {
+  @apply absolute;
+  bottom: 32px;
+  right: 34%;
+  @apply flex;
+  gap: 9px;
+  @apply items-center;
+  padding: 11px 14px;
+  @apply bg-white rounded-xl;
+  box-shadow: 0 10px 35px #2a3d5a2a;
+  transform: rotate(-5deg);
+  @apply whitespace-nowrap;
+}
+.floating-card > span {
+  background: #e6ecf4;
+  @apply p-2 rounded-lg;
+  color: #103b7b;
+  @apply flex;
+}
+.floating-card b {
+  @apply block;
+  font-size: 12px;
+}
+.floating-card small {
+  @apply block;
+  color: #6e809b;
+  font-size: 10px;
+  margin-top: 3px;
+}
+.spark {
+  @apply absolute;
+  color: #0e4597;
+  font-size: 42px;
+  right: 8%;
+  top: 24px;
+}
+.stats {
+  @apply grid grid-cols-3;
+  margin: 24px 0 38px;
+  @apply gap-3.5;
+}
+.stats > div {
+  @apply bg-white border border-line;
+  border-radius: 14px;
+  padding: 17px 18px;
+  @apply flex;
+  gap: 13px;
+  @apply items-center;
+}
+.stat-icon {
+  @apply grid place-items-center;
+  width: 40px;
+  height: 40px;
+  @apply text-brand;
+  background: #e8edf4;
+  border-radius: 10px;
+}
+.stats small {
+  color: #657791;
+  font-size: 11px;
+  @apply block;
+  margin-bottom: 5px;
+}
+.stats strong {
+  font-size: 23px;
+  letter-spacing: -0.7px;
+}
+.stats em {
+  font-size: 11px;
+  @apply not-italic;
+  color: #75869f;
+  @apply font-normal;
+}
+.section-heading {
+  @apply flex justify-between;
+  align-items: end;
+  margin-bottom: 20px;
+  @apply gap-3;
+}
+.section-heading .eyebrow {
+  margin-bottom: 8px;
+}
+.section-heading p {
+  font-size: 13px;
+  margin-top: 7px;
+}
+.collection-tag,
+.card-state {
+  font-size: 10px;
+  letter-spacing: 1px;
+  @apply font-bold;
+  border-radius: 5px;
+  background: #e4e8ee;
+  padding: 6px 9px;
+  color: #4c5e79;
+}
+.filter-tabs {
+  @apply flex;
+  gap: 7px;
+  margin-bottom: 18px;
+  @apply overflow-auto;
+}
+.filter-tabs button {
+  @apply flex items-center gap-1.5 whitespace-nowrap bg-white border border-line;
+  padding: 10px 15px;
+  border-radius: 30px;
+  @apply font-semibold;
+  font-size: 12px;
+  color: #5c6c84;
+}
+.filter-tabs button.chosen {
+  @apply text-white bg-brand;
+  border-color: var(--brand);
+}
+.test-grid {
+  @apply grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  @apply gap-4;
+}
+.test-card {
+  @apply bg-white border border-line;
+  border-radius: 17px;
+  padding: 22px;
+  transition:
+    box-shadow 0.25s,
+    transform 0.25s;
+}
+.test-card:hover {
+  box-shadow: 0 10px 28px #15253e10;
+  transform: translateY(-2px);
+}
+.card-bottom {
+  @apply flex justify-between items-center gap-2.5;
+}
+.test-number {
+  font-size: 39px;
+  letter-spacing: -2px;
+  @apply font-extrabold;
+  color: #252d38;
+  line-height: 1;
+}
+.test-number span {
+  @apply text-accent;
+}
+.card-state {
+  font-size: 9px;
+  background: #eff1f5;
+}
+.test-card h3 {
+  margin-top: 16px;
+}
+.test-card p {
+  font-size: 13px;
+  margin-top: 5px;
+}
+.card-skills {
+  @apply flex;
+  gap: 7px;
+  @apply flex-wrap;
+  margin: 20px 0;
+}
+.card-skills button {
+  border: 1px solid #edeef0;
+  border-radius: 7px;
+  background: #f9fafb;
+  padding: 5px 7px;
+  @apply flex items-center;
+  gap: 5px;
+  font-size: 10px;
+  color: #4d5b70;
+  @apply font-semibold;
+}
+.card-skills .skill-icon {
+  width: 23px;
+  height: 23px;
+  border-radius: 5px;
+}
+.card-skills .skill-icon svg {
+  width: 14px;
+}
+.card-bottom {
+  padding-top: 15px;
+  border-top: 1px solid var(--line);
+}
+.card-bottom > span {
+  @apply flex items-center;
+  gap: 5px;
+  color: #677994;
+  font-size: 12px;
+}
+.mode-card {
+  @apply flex items-center gap-2.5 w-full text-left bg-white;
+  padding: 13px;
+  @apply border border-line;
+  border-radius: 11px;
+}
+.mode-card div {
+  @apply flex-1;
+}
+.mode-card b,
+.mode-card small {
+  @apply block;
+}
+.mode-card b {
+  font-size: 14px;
+}
+.mode-card small {
+  font-size: 11px;
+  margin-top: 4px;
+  color: #667893;
+}
+.mode-card.selected {
+  background: #edf1f7;
+  border-color: #043783;
+}
+.mode-icon {
+  background: #dce4ef;
+  @apply text-brand grid place-items-center;
+  width: 43px;
+  height: 43px;
+  border-radius: 10px;
+}
+.radio {
+  border: 1px solid #b5bbc3;
+  width: 16px;
+  height: 16px;
+  @apply rounded-full flex-none;
+}
+.selected .radio {
+  border: 5px solid #003380;
+}
+.mode-grid {
+  @apply grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+  margin: 10px 0 18px;
+}
+.note {
+  @apply flex items-center gap-2;
+  background: #f4f5f7;
+  @apply p-3;
+  border-radius: 9px;
+  color: #5e6f88;
+  font-size: 12px;
+  margin-bottom: 16px;
+}
+.empty {
+  @apply grid justify-items-center gap-4;
+  padding: 75px;
+  @apply bg-white border border-line;
+  border-radius: 20px;
+  color: #103976;
+}
+.history-heading {
+  margin: 30px 0;
+}
+.history-row {
+  @apply flex gap-5 items-center p-5 bg-white border border-line;
+  border-radius: 14px;
+  margin: 12px 0;
+}
+.history-row > div {
+  @apply flex-1;
+}
+.history-row p {
+  font-size: 13px;
+}
+@media (max-width: 1050px) {
+  .sidebar {
+    width: 205px;
+  }
+  .main {
+    margin-left: 205px;
+    width: calc(100% - 205px);
+  }
+  .content {
+    @apply p-6;
+  }
+  .topbar {
+    padding: 0 24px;
+  }
+  .hero-art {
+    opacity: 0.8;
+  }
+  .intro {
+    padding: 28px;
+  }
+  .hero-art {
+    width: 40%;
+    min-width: 270px;
+  }
+  .hero-book {
+    right: 6%;
+  }
+  .floating-card {
+    right: 17%;
+  }
+  .intro > div:first-child {
+    max-width: 65%;
+  }
+  .test-card {
+    @apply p-4;
+  }
+  .card-skills {
+    @apply gap-1;
+  }
+  .card-skills button {
+    padding: 4px;
+  }
+  .stats > div {
+    @apply p-3;
+  }
+  .stats em {
+    @apply hidden;
+  }
+}
+@media (max-width: 760px) {
+  .sidebar {
+    @apply hidden;
+  }
+  .sidebar.open {
+    @apply flex;
+    width: 220px;
+    box-shadow: 0 0 0 100vw #232c3a55;
+  }
+  .main {
+    @apply m-0 w-full;
+  }
+  .mobile-toggle {
+    @apply flex bg-transparent border-0 text-brand p-0;
+  }
+  .topbar {
+    padding: 0 15px;
+    height: 60px;
+  }
+  .local-badge {
+    @apply hidden;
+  }
+  .content {
+    padding: 17px;
+  }
+  .intro {
+    min-height: 250px;
+    @apply p-6;
+  }
+  .intro > div:first-child {
+    max-width: 100%;
+  }
+  .intro p {
+    max-width: 78%;
+  }
+  .hero-art {
+    opacity: 0.2;
+    pointer-events: none;
+    right: -45px;
+  }
+  .stats {
+    gap: 7px;
+    margin: 15px 0 25px;
+  }
+  .stats > div {
+    padding: 11px;
+    @apply block;
+  }
+  .stat-icon {
+    width: 30px;
+    height: 30px;
+    margin-bottom: 8px;
+  }
+  .stats strong {
+    font-size: 20px;
+  }
+  .stats small {
+    min-height: 24px;
+  }
+  .section-heading h2 {
+    font-size: 23px;
+  }
+  .collection-tag {
+    font-size: 8px;
+  }
+  .test-grid {
+    @apply grid-cols-1;
+  }
+  .mode-grid {
+    @apply grid-cols-1;
+  }
+  .wide-only {
+    @apply hidden;
+  }
+}
+.floating-card small {
+  font-size: 9px;
+}
