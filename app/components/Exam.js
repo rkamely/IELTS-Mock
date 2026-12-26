@@ -1,23 +1,18 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import {
-  AudioLines,
   ArrowRight,
   Check,
   ChevronLeft,
   ChevronRight,
   Clock,
-  FileText,
-  Flag,
-  Mic,
-  Play,
-  Square,
-  Volume2,
 } from "lucide-react";
-import { durations, getExam, optionsFor, pageRanges } from "../../data/exams";
-import tracks from "../../data/audio.json";
-import speakingPrompts from "../../data/speaking.json";
-import { Logo, SkillIcon, Sheet, Sheets, duration, wordCount } from "./shared";
+import { durations, getExam } from "../../data/exams";
+import { Logo, SkillIcon, duration } from "./shared";
+import Listening, { ListeningAudio } from "./skills/Listening";
+import Reading from "./skills/Reading";
+import Writing from "./skills/Writing";
+import Speaking from "./skills/Speaking";
 export default function Exam({
   test,
   skill,
@@ -29,17 +24,14 @@ export default function Exam({
   const exam = getExam(test, skill),
     isObjective = !!exam.answers,
     listen = skill === "Listening",
-    speaking = skill === "Speaking";
+    speaking = skill === "Speaking",
+    tracks = exam.tracks || [];
   const [section, setSection] = useState(0),
-    [pageIndex, setPageIndex] = useState(0),
-    [activeQuestion, setActiveQuestion] = useState(1),
     [answers, setAnswers] = useState({}),
     [flags, setFlags] = useState([]),
     [remaining, setRemaining] = useState(
       skill === "Listening"
-        ? Math.ceil(
-            tracks[test - 1].reduce((sum, t) => sum + t.duration, 0) + 120,
-          )
+        ? Math.ceil(tracks.reduce((sum, t) => sum + t.duration, 0) + 120)
         : durations[skill] * 60,
     ),
     [confirm, setConfirm] = useState(false),
@@ -63,13 +55,9 @@ export default function Exam({
     sourcePanel = useRef(null);
   answersRef.current = answers;
   recordingsRef.current = recordings;
-  const track = tracks[test - 1][trackIndex],
+  const track = tracks[trackIndex],
     part = exam.sections[section],
-    page = part.pages[pageIndex];
-  const allPages = exam.sections.flatMap((p) => p.pages),
-    range = isObjective
-      ? pageRanges[skill][test - 1][allPages.indexOf(page)]
-      : null;
+    range = part.range;
   const answered = Object.values(answers).filter((v) => v.trim()).length;
   useEffect(() => {
     if (!speaking || section !== 1 || speakingPhase === "done") return;
@@ -110,7 +98,7 @@ export default function Exam({
   useEffect(() => {
     const id = setInterval(() => {
       if (listen && !checking) {
-        const later = tracks[test - 1]
+        const later = tracks
           .slice(trackIndex + 1)
           .reduce((sum, t) => sum + t.duration, 0);
         setRemaining(
@@ -154,48 +142,36 @@ export default function Exam({
   useEffect(() => {
     answerPanel.current?.scrollTo({ top: 0 });
     sourcePanel.current?.scrollTo({ top: 0 });
-    if (range)
-      setActiveQuestion((q) => (q >= range[0] && q <= range[1] ? q : range[0]));
-  }, [section, pageIndex]);
-  function go(s, p = 0) {
+  }, [section]);
+  function go(s) {
     if (s !== section) {
       if (recording) recordStop();
       if (s === 1) setSpeakingPhase("prepare");
     }
     setSection(s);
-    setPageIndex(p);
   }
   function jump(q) {
-    setActiveQuestion(q);
     const s = exam.sections.findIndex(
       (p) => q >= p.range[0] && q <= p.range[1],
     );
-    const p = exam.sections[s].pages.findIndex((n) => {
-      const [a, b] = pageRanges[skill][test - 1][allPages.indexOf(n)];
-      return q >= a && q <= b;
-    });
-    go(s, p);
-    setTimeout(
-      () =>
-        document
-          .getElementById(skill === "Reading" ? "quick-answer" : `answer-${q}`)
-          ?.focus({ preventScroll: skill === "Reading" }),
-      100,
-    );
+    go(s);
+    setTimeout(() => {
+      const target = document.getElementById(`question-${q}`);
+      target?.scrollIntoView({ block: "center", behavior: "smooth" });
+      const control = document.getElementById(`answer-${q}`);
+      control?.focus({ preventScroll: true });
+    }, 60);
   }
   function nextPage() {
-    if (pageIndex < part.pages.length - 1) setPageIndex(pageIndex + 1);
-    else if (section < exam.sections.length - 1) go(section + 1);
+    if (section < exam.sections.length - 1) go(section + 1);
     else setConfirm(true);
   }
   function previousPage() {
-    if (pageIndex > 0) setPageIndex(pageIndex - 1);
-    else if (section > 0)
-      go(section - 1, exam.sections[section - 1].pages.length - 1);
+    if (section > 0) go(section - 1);
   }
   function onAudioEnd() {
-    if (trackIndex < tracks[test - 1].length - 1) {
-      const next = tracks[test - 1][trackIndex + 1];
+    if (trackIndex < tracks.length - 1) {
+      const next = tracks[trackIndex + 1];
       if (next.part !== track.part) go(next.part - 1);
       setTrackIndex(trackIndex + 1);
     } else {
@@ -207,6 +183,18 @@ export default function Exam({
   }
   function setValue(q, value) {
     setAnswers((a) => ({ ...a, [q]: value }));
+  }
+  function setMulti(first, last, values) {
+    setAnswers((old) => {
+      const next = { ...old };
+      for (let q = first; q <= last; q++) next[q] = values[q - first] || "";
+      return next;
+    });
+  }
+  function toggleFlag(q) {
+    setFlags((old) =>
+      old.includes(q) ? old.filter((n) => n !== q) : [...old, q],
+    );
   }
   async function startRecording() {
     try {
@@ -273,73 +261,16 @@ export default function Exam({
         ))}
       </div>
       {listen && (
-        <div className="audio-strip">
-          <div className="audio-playing">
-            <span className="audio-symbol">
-              <AudioLines size={22} />
-            </span>
-            <div>
-              <b>
-                {checking
-                  ? "Answer checking time"
-                  : `Listening · Part ${track.part}`}
-              </b>
-              <small>
-                {checking
-                  ? "Review your answers before time runs out."
-                  : audioState === "playing"
-                    ? "Audio is playing — listen carefully."
-                    : audioState === "blocked"
-                      ? "Click play to begin the recording."
-                      : "Loading the recording…"}
-              </small>
-            </div>
-          </div>
-          {!checking && (
-            <>
-              <audio
-                ref={audioRef}
-                src={`/audio/${track.file}`}
-                onEnded={onAudioEnd}
-                onError={() => setAudioState("blocked")}
-                preload="auto"
-              />
-              <label className="volume">
-                <Volume2 size={18} />
-                <input
-                  aria-label="Volume"
-                  type="range"
-                  min="0"
-                  max="1"
-                  step="0.05"
-                  defaultValue="1"
-                  onChange={(e) => {
-                    if (audioRef.current)
-                      audioRef.current.volume = Number(e.target.value);
-                  }}
-                />
-              </label>
-              {audioState === "blocked" && (
-                <button
-                  className="primary small"
-                  onClick={() =>
-                    audioRef.current
-                      .play()
-                      .then(() => setAudioState("playing"))
-                      .catch(() => setAudioState("blocked"))
-                  }
-                >
-                  <Play size={16} /> Play audio
-                </button>
-              )}
-            </>
-          )}
-          <span className="audio-count">
-            {checking
-              ? "2 minutes"
-              : `Track ${trackIndex + 1} of ${tracks[test - 1].length}`}
-          </span>
-        </div>
+        <ListeningAudio
+          audioRef={audioRef}
+          track={track}
+          trackIndex={trackIndex}
+          trackCount={tracks.length}
+          checking={checking}
+          audioState={audioState}
+          setAudioState={setAudioState}
+          onAudioEnd={onAudioEnd}
+        />
       )}
       <div className="section-tabs">
         {exam.sections.map((s, i) => (
@@ -360,254 +291,60 @@ export default function Exam({
           </button>
         ))}
       </div>
-      <div className="exam-body">
-        <section className="exam-pane source-pane" ref={sourcePanel}>
-          <div className="pane-title">
-            <div>
-              <span className="eyebrow plain">
-                {skill === "Reading"
-                  ? "READING PASSAGE"
-                  : speaking
-                    ? "SPEAKING PROMPTS"
-                    : "QUESTION PAPER"}
-              </span>
-              <h2>{part.title}</h2>
-            </div>
-            <span className="page-chip">
-              <FileText size={15} /> Cambridge 21
-            </span>
-          </div>
-          {speaking ? (
-            <div className="speaking-prompt">
-              {speakingPrompts[test - 1][section]}
-            </div>
-          ) : (
-            <Sheets pages={skill === "Reading" ? part.passage : [page]} />
-          )}
-        </section>
-        <section className="exam-pane answer-pane" ref={answerPanel}>
-          <div className="pane-title">
-            <div>
-              <span className="eyebrow plain">
-                {isObjective
-                  ? "YOUR ANSWERS"
-                  : skill === "Writing"
-                    ? "YOUR RESPONSE"
-                    : "PRACTICE RESPONSE"}
-              </span>
-              <h2>
-                {isObjective ? `Questions ${range[0]}–${range[1]}` : part.title}
-              </h2>
-            </div>
-            {isObjective && (
-              <span className="page-chip">{answered}/40 answered</span>
-            )}
-          </div>
-          {isObjective && (
-            <>
-              {skill === "Reading" && (
-                <>
-                  <div className="quick-answer">
-                    <label htmlFor="quick-q">Question</label>
-                    <select
-                      id="quick-q"
-                      value={
-                        activeQuestion >= range[0] && activeQuestion <= range[1]
-                          ? activeQuestion
-                          : range[0]
-                      }
-                      onChange={(e) =>
-                        setActiveQuestion(Number(e.target.value))
-                      }
-                    >
-                      {Array.from(
-                        { length: range[1] - range[0] + 1 },
-                        (_, i) => range[0] + i,
-                      ).map((q) => (
-                        <option key={q}>{q}</option>
-                      ))}
-                    </select>
-                    {optionsFor(exam, activeQuestion) ? (
-                      <select
-                        id="quick-answer"
-                        aria-label="Current question answer"
-                        value={answers[activeQuestion] || ""}
-                        onChange={(e) =>
-                          setValue(activeQuestion, e.target.value)
-                        }
-                      >
-                        <option value="">Select answer</option>
-                        {optionsFor(exam, activeQuestion).map((opt) => (
-                          <option key={opt}>{opt}</option>
-                        ))}
-                      </select>
-                    ) : (
-                      <input
-                        id="quick-answer"
-                        aria-label="Current question answer"
-                        value={answers[activeQuestion] || ""}
-                        onChange={(e) =>
-                          setValue(activeQuestion, e.target.value)
-                        }
-                        placeholder="Type answer"
-                        autoComplete="off"
-                        spellCheck={false}
-                      />
-                    )}
-                    <button
-                      className="icon-button"
-                      aria-label="Next question"
-                      onClick={() =>
-                        activeQuestion < range[1]
-                          ? setActiveQuestion(activeQuestion + 1)
-                          : nextPage()
-                      }
-                    >
-                      <ChevronRight size={17} />
-                    </button>
-                  </div>
-                  <Sheet page={page} />
-                </>
-              )}
-              <div className="answer-list">
-                {Array.from(
-                  { length: range[1] - range[0] + 1 },
-                  (_, i) => range[0] + i,
-                ).map((q) => (
-                  <div
-                    className={`answer-row ${answers[q] ? "filled" : ""}`}
-                    key={q}
-                  >
-                    <span className="q-num">{q}</span>
-                    {optionsFor(exam, q) ? (
-                      <select
-                        id={`answer-${q}`}
-                        value={answers[q] || ""}
-                        onChange={(e) => setValue(q, e.target.value)}
-                        aria-label={`Answer ${q}`}
-                      >
-                        <option value="">Select an answer</option>
-                        {optionsFor(exam, q).map((option) => (
-                          <option key={option}>{option}</option>
-                        ))}
-                      </select>
-                    ) : (
-                      <input
-                        id={`answer-${q}`}
-                        value={answers[q] || ""}
-                        onChange={(e) => setValue(q, e.target.value)}
-                        placeholder="Type your answer"
-                        autoComplete="off"
-                        autoCorrect="off"
-                        spellCheck={false}
-                        aria-label={`Answer ${q}`}
-                      />
-                    )}
-                    <button
-                      aria-label={`Flag question ${q}`}
-                      title="Flag for review"
-                      className={`flag-button ${flags.includes(q) ? "flagged" : ""}`}
-                      onClick={() =>
-                        setFlags((f) =>
-                          f.includes(q) ? f.filter((n) => n !== q) : [...f, q],
-                        )
-                      }
-                    >
-                      <Flag size={17} />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            </>
-          )}
-          {skill === "Writing" && (
-            <>
-              <div className="writing-meta">
-                <span>Minimum {part.minimum} words</span>
-                <span>{wordCount(answers[section])} words</span>
-              </div>
-              <textarea
-                className="essay"
-                value={answers[section] || ""}
-                onChange={(e) => setValue(section, e.target.value)}
-                spellCheck={false}
-                placeholder="Write your response here…"
-                aria-label={`Writing task ${section + 1}`}
-              />
-            </>
-          )}
-          {speaking && (
-            <div className="speaking-box">
-              <div className="speaking-orb">
-                <Mic size={42} />
-              </div>
-              <h3>
-                {
-                  [
-                    "Introduction & interview",
-                    "Individual long turn",
-                    "Discussion",
-                  ][section]
-                }
-              </h3>
-              <p>
-                {
-                  [
-                    "Respond to the Part 1 questions naturally. Aim for 4–5 minutes.",
-                    "Take 1 minute to prepare, then speak for up to 2 minutes.",
-                    "Discuss the Part 3 questions in more detail. Aim for 4–5 minutes.",
-                  ][section]
-                }
-              </p>
-              {section === 1 && (
-                <div className="phase-timer">
-                  <Clock size={18} />
-                  <span>
-                    {speakingPhase === "prepare"
-                      ? "Preparation"
-                      : speakingPhase === "talk"
-                        ? "Speaking"
-                        : "Time complete"}
-                  </span>
-                  <b>{duration(phaseRemaining)}</b>
-                  {speakingPhase === "prepare" && (
-                    <button
-                      className="secondary"
-                      onClick={() => setSpeakingPhase("talk")}
-                    >
-                      Start speaking
-                    </button>
-                  )}
-                </div>
-              )}
-              <button
-                className="primary"
-                onClick={recording ? recordStop : startRecording}
-              >
-                {recording ? (
-                  <>
-                    <Square size={18} /> Stop recording
-                  </>
-                ) : (
-                  <>
-                    <Mic size={18} /> Start recording
-                  </>
-                )}
-              </button>
-              {recordError && <p className="error">{recordError}</p>}
-              {recordings[section] && (
-                <audio controls src={recordings[section]} />
-              )}
-              <textarea
-                value={answers[section] || ""}
-                onChange={(e) => setValue(section, e.target.value)}
-                placeholder="Optional preparation notes"
-                aria-label="Speaking notes"
-              />
-            </div>
-          )}
-        </section>
-      </div>
+      {skill === "Listening" && (
+        <Listening
+          part={part}
+          answerPanel={answerPanel}
+          answered={answered}
+          answers={answers}
+          flags={flags}
+          onAnswer={setValue}
+          onMulti={setMulti}
+          onFlag={toggleFlag}
+        />
+      )}
+      {skill === "Reading" && (
+        <Reading
+          part={part}
+          section={section}
+          sourcePanel={sourcePanel}
+          answerPanel={answerPanel}
+          answered={answered}
+          answers={answers}
+          flags={flags}
+          onAnswer={setValue}
+          onMulti={setMulti}
+          onFlag={toggleFlag}
+        />
+      )}
+      {skill === "Writing" && (
+        <Writing
+          part={part}
+          section={section}
+          sourcePanel={sourcePanel}
+          answerPanel={answerPanel}
+          answers={answers}
+          onAnswer={setValue}
+        />
+      )}
+      {speaking && (
+        <Speaking
+          part={part}
+          section={section}
+          sourcePanel={sourcePanel}
+          answerPanel={answerPanel}
+          answers={answers}
+          onAnswer={setValue}
+          recording={recording}
+          recordStop={recordStop}
+          startRecording={startRecording}
+          recordError={recordError}
+          recordings={recordings}
+          speakingPhase={speakingPhase}
+          setSpeakingPhase={setSpeakingPhase}
+          phaseRemaining={phaseRemaining}
+        />
+      )}
       <footer className="exam-footer">
         <div className="question-nav">
           {isObjective
@@ -636,7 +373,7 @@ export default function Exam({
         <div className="page-nav">
           <button
             className="icon-button"
-            disabled={section === 0 && pageIndex === 0}
+            disabled={section === 0}
             onClick={previousPage}
             aria-label="Previous page"
           >

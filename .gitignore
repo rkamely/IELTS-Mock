@@ -3,3 +3,8 @@ node_modules/
 out/
 .DS_Store
 .playwright-mcp/
+
+# Development-only PDF and extracted page data
+assets/**/*.pdf
+assets/.extracted-pages/
+data/pages.json

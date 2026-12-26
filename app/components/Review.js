@@ -2,9 +2,10 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Check, CheckCircle2, ChevronRight, X } from "lucide-react";
 import { getExam, grade, band } from "../../data/exams";
-import { evidenceFor } from "../../data/evidence";
-import tracks from "../../data/audio.json";
-import { Logo, SkillIcon, Sheet, Sheets, pad, wordCount } from "./shared";
+import { Logo, SkillIcon, pad, wordCount } from "./shared";
+import { SourceText } from "./ui/SourceText";
+import { WritingPrompt } from "./skills/Writing";
+import { SpeakingPrompt } from "./skills/Speaking";
 export default function Review({ result, onExit }) {
   const [skill, setSkill] = useState(result.sequence[0]),
     [question, setQuestion] = useState(1),
@@ -23,22 +24,49 @@ export default function Review({ result, onExit }) {
         (p) => question >= p.range[0] && question <= p.range[1],
       )
     : exam.sections[task];
-  const focus = objective ? evidenceFor(result.test, skill, question) : null;
-  const sourcePages =
+  const sourceBlocks =
     skill === "Listening"
-      ? part.source
+      ? part.transcript
       : skill === "Reading"
         ? part.passage
-        : skill === "Writing"
-          ? part.source
-          : part.pages;
+        : [];
+  const focus =
+    objective &&
+    sourceBlocks.some((block) => block.questions?.includes(question));
+  const group = objective
+    ? part.groups.find((g) => question >= g.range[0] && question <= g.range[1])
+    : null;
+  const detail = group?.questions?.find((q) => q.number === question);
+  const questionText =
+    detail?.text ||
+    group?.prompt ||
+    group?.body?.find((line) => line.includes(`{${question}}`)) ||
+    group?.rows
+      ?.flat()
+      .find((cell) => String(cell).includes(`{${question}}`)) ||
+    group?.title;
+  const options = detail?.options || group?.options || [];
+  const label = (value) => {
+    const option = options.find((o) => o.value === value);
+    return option && option.text !== value
+      ? `${value} · ${option.text}`
+      : value;
+  };
+  const pair = objective
+    ? exam.pairs?.find((n) => question === n || question === n + 1)
+    : null;
+  const correctText = objective
+    ? pair
+      ? [exam.answers[pair - 1], exam.answers[pair]].map(label).join(" / ")
+      : label(exam.answers[question - 1])
+    : "";
   useEffect(() => {
     const pane = reviewScroll.current;
     if (!pane) return;
     pane.scrollTo({ top: 0 });
     if (showSource === "evidence" && focus) {
       const t = setTimeout(() => {
-        const box = pane.querySelector(".evidence-highlight");
+        const box = pane.querySelector("[data-evidence]");
         if (box) {
           const rect = box.getBoundingClientRect(),
             parent = pane.getBoundingClientRect();
@@ -144,6 +172,12 @@ export default function Review({ result, onExit }) {
                   {exam.answers.map((correct, i) => {
                     const q = i + 1,
                       ok = grade(exam, answers, q);
+                    const pairStart = exam.pairs?.find(
+                      (n) => q === n || q === n + 1,
+                    );
+                    const expected = pairStart
+                      ? `${exam.answers[pairStart - 1]} / ${exam.answers[pairStart]}`
+                      : correct;
                     return (
                       (!onlyWrong || !ok) && (
                         <button
@@ -163,7 +197,7 @@ export default function Review({ result, onExit }) {
                           </div>
                           <div>
                             <small>Answer key</small>
-                            <span>{correct}</span>
+                            <span>{expected}</span>
                           </div>
                           <ChevronRight size={16} />
                         </button>
@@ -176,10 +210,7 @@ export default function Review({ result, onExit }) {
                 <div className="review-card-header">
                   <div>
                     <h2>Question {question}</h2>
-                    <p>
-                      {part.title} ·{" "}
-                      {focus ? `Book page ${focus.page - 2}` : ""}
-                    </p>
+                    <p>{part.title}</p>
                   </div>
                   <span
                     className={`verdict ${grade(exam, answers, question) ? "ok" : "wrong"}`}
@@ -188,6 +219,21 @@ export default function Review({ result, onExit }) {
                       ? "Correct"
                       : "Review needed"}
                   </span>
+                </div>
+                <div className="review-question-detail">
+                  <p>
+                    {questionText
+                      ?.replace(/\{\d+\}/g, "________")
+                      .replace(/^• /, "")}
+                  </p>
+                  <div>
+                    <span>Your answer</span>
+                    <b>{label(answers[question]) || "Unanswered"}</b>
+                  </div>
+                  <div>
+                    <span>Answer key {pair ? "(either order)" : ""}</span>
+                    <b>{correctText}</b>
+                  </div>
                 </div>
                 <div className="review-source-tabs">
                   <button
@@ -204,22 +250,23 @@ export default function Review({ result, onExit }) {
                   </button>
                 </div>
                 <div className="source-document" ref={reviewScroll}>
-                  {showSource === "evidence" && focus ? (
-                    <>
-                      <p className="evidence-note">
-                        {exam.answers[question - 1] === "NOT GIVEN"
-                          ? "This is the related passage area. The requested detail is not stated."
-                          : "The highlighted area contains the relevant evidence. Read the surrounding lines for context."}
-                      </p>
-                      <Sheet page={focus.page} focus={focus} />
-                    </>
-                  ) : (
-                    <Sheets pages={sourcePages} />
-                  )}{" "}
+                  {showSource === "evidence" && (
+                    <p className="evidence-note">
+                      {exam.answers[question - 1] === "NOT GIVEN"
+                        ? "The highlighted text is the related context. The requested detail is not stated."
+                        : "The highlighted passage or script contains the relevant answer context."}
+                    </p>
+                  )}
+                  <SourceText
+                    blocks={sourceBlocks}
+                    focusedQuestion={
+                      showSource === "evidence" ? question : null
+                    }
+                  />
                   {skill === "Listening" && (
                     <div className="replay">
                       <h3>Replay {part.title}</h3>
-                      {tracks[result.test - 1]
+                      {exam.tracks
                         .filter(
                           (t) => t.part === exam.sections.indexOf(part) + 1,
                         )
@@ -270,7 +317,11 @@ export default function Review({ result, onExit }) {
                       src={result.results[skill].recordings[task]}
                     />
                   )}
-                <Sheets pages={part.pages} />
+                {skill === "Writing" ? (
+                  <WritingPrompt part={part} />
+                ) : (
+                  <SpeakingPrompt part={part} />
+                )}
               </section>
               <section className="review-source">
                 <div className="review-card-header">
@@ -286,7 +337,27 @@ export default function Review({ result, onExit }) {
                       Compare your work with the candidate response and examiner
                       comments from the end of the book.
                     </p>
-                    <Sheets pages={sourcePages} />
+                    <div className="sample-text">
+                      <span className="sample-band">
+                        Candidate band {part.sample.band}
+                      </span>
+                      <h3>Candidate response</h3>
+                      {part.sample.answer.map((text, i) => (
+                        <p key={i}>{text}</p>
+                      ))}
+                      <h3>Examiner comments</h3>
+                      {part.sample.examiner.map((text, i) => (
+                        <p key={i}>{text}</p>
+                      ))}
+                      {part.sample.overview.length > 0 && (
+                        <>
+                          <h3>Example overview</h3>
+                          {part.sample.overview.map((text, i) => (
+                            <p key={i}>{text}</p>
+                          ))}
+                        </>
+                      )}
+                    </div>
                   </>
                 ) : (
                   <div className="self-assess">
