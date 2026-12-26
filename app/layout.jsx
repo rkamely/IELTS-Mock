@@ -6,7 +6,8 @@ export const metadata = {
 export default function RootLayout({ children }) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      {/* Browser extensions such as ColorZilla may add attributes before hydration. */}
+      <body suppressHydrationWarning>{children}</body>
     </html>
   );
 }
