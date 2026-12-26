@@ -4,7 +4,6 @@ out/
 .DS_Store
 .playwright-mcp/
 
-# Development-only PDF and extracted page data
-assets/**/*.pdf
-assets/.extracted-pages/
+# Development-only source assets and extracted page data
+assets/
 data/pages.json

@@ -107,9 +107,6 @@
   @apply rounded-full;
   background: #164d9f;
 }
-.card-top {
-  @apply flex justify-between items-center gap-2.5;
-}
 footer {
   font-size: 11px;
   color: #7a8aa2;

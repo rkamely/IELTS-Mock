@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
 import { books, defaultBookId, getBook, getExam, getTest } from "@/data/books";
-import { skills, grade, band } from "@/lib/exam";
+import { scoreExam } from "@/lib/exam";
+import { skills, EXAM_MODE } from "@/lib/exam-rules";
 import { readHistory, saveHistory, isAvailableAttempt } from "@/lib/history";
 import Exam from "@/features/exam/Exam";
 import Review from "@/features/review/Review";
@@ -15,6 +16,7 @@ export default function Workspace() {
   const [bookId, setBookId] = useState(defaultBookId);
   const [selection, setSelection] = useState(null);
   const [mode, setMode] = useState("Full mock");
+  const [timingMode, setTimingMode] = useState(EXAM_MODE);
   const [history, setHistory] = useState([]);
   const [session, setSession] = useState(null);
   const [result, setResult] = useState(null);
@@ -28,20 +30,24 @@ export default function Workspace() {
   function selectTest(testId, selectedMode) {
     setSelection({ bookId, testId });
     setMode(selectedMode);
+    setTimingMode(EXAM_MODE);
   }
   function start() {
     setSession({
       ...selection,
       sequence: mode === "Full mock" ? skills : [mode],
+      timingMode,
       index: 0,
       results: {},
-      started: Date.now(),
     });
     setSelection(null);
     setView("exam");
   }
-  function complete(skill, answers, recordings) {
-    const results = { ...session.results, [skill]: { answers, recordings } };
+  function complete(skill, answers, recordings, metadata) {
+    const results = {
+      ...session.results,
+      [skill]: { answers, recordings, metadata },
+    };
     if (session.index < session.sequence.length - 1) {
       setSession({ ...session, index: session.index + 1, results });
       return;
@@ -50,6 +56,7 @@ export default function Workspace() {
       bookId: session.bookId,
       testId: session.testId,
       sequence: session.sequence,
+      timingMode: session.timingMode,
       results,
       date: Date.now(),
     };
@@ -58,7 +65,7 @@ export default function Workspace() {
       results: Object.fromEntries(
         Object.entries(results).map(([key, value]) => [
           key,
-          { answers: value.answers },
+          { answers: value.answers, metadata: value.metadata },
         ]),
       ),
     };
@@ -82,24 +89,38 @@ export default function Workspace() {
         skill={session.sequence[session.index]}
         sequence={session.sequence}
         index={session.index}
+        timingMode={session.timingMode}
         onFinish={complete}
         onExit={returnToLibrary}
       />
     );
+  function updateAssessment(assessments) {
+    setResult((old) => ({ ...old, assessments }));
+    const updated = history.map((attempt) =>
+      attempt.bookId === result.bookId &&
+      attempt.testId === result.testId &&
+      attempt.date === result.date
+        ? { ...attempt, assessments }
+        : attempt,
+    );
+    setHistory(updated);
+    saveHistory(localStorage, updated);
+  }
   if (view === "review" && result)
-    return <Review result={result} onExit={returnToLibrary} />;
+    return (
+      <Review
+        result={result}
+        onExit={returnToLibrary}
+        onAssessmentChange={updateAssessment}
+      />
+    );
 
   const scores = history.filter(isAvailableAttempt).flatMap((attempt) =>
     Object.entries(attempt.results || {})
       .filter(([skill]) => skill === "Reading" || skill === "Listening")
       .map(([skill, response]) => {
         const exam = getExam(attempt.bookId, attempt.testId, skill);
-        return band(
-          exam.answers.filter((_, i) =>
-            grade(exam, response.answers || {}, i + 1),
-          ).length,
-          skill,
-        );
+        return scoreExam(exam, response.answers || {}, skill).band;
       }),
   );
   const bestBand = scores.length ? Math.max(...scores).toFixed(1) : "—";
@@ -132,6 +153,8 @@ export default function Workspace() {
           test={getTest(selection.bookId, selection.testId)}
           mode={mode}
           onModeChange={setMode}
+          timingMode={timingMode}
+          onTimingModeChange={setTimingMode}
           onClose={() => setSelection(null)}
           onStart={start}
         />

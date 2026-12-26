@@ -1,7 +1,13 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Check, CheckCircle2, ChevronRight, X } from "lucide-react";
-import { grade, band } from "@/lib/exam";
+import {
+  grade,
+  scoreExam,
+  acceptedAnswers,
+  correctAnswerText,
+} from "@/lib/exam";
+import { Assessment, ScoreSummary } from "./Assessment";
 import { getBook, getExam, getAudioUrl } from "@/data/books";
 import { Button, Checkbox, Card } from "@/components/ui";
 import { Logo, SkillIcon } from "@/components/branding/shared";
@@ -9,7 +15,7 @@ import { pad, wordCount } from "@/lib/format";
 import { SourceText } from "@/features/exam/components/SourceText";
 import { WritingPrompt } from "@/features/exam/skills/Writing";
 import { SpeakingPrompt } from "@/features/exam/skills/Speaking";
-export default function Review({ result, onExit }) {
+export default function Review({ result, onExit, onAssessmentChange }) {
   const [skill, setSkill] = useState(result.sequence[0]),
     [question, setQuestion] = useState(1),
     [task, setTask] = useState(0),
@@ -20,9 +26,8 @@ export default function Review({ result, onExit }) {
     exam = getExam(result.bookId, result.testId, skill),
     answers = result.results[skill].answers || {},
     objective = !!exam.answers,
-    score = objective
-      ? exam.answers.filter((_, i) => grade(exam, answers, i + 1)).length
-      : 0;
+    stats = objective ? scoreExam(exam, answers, skill) : null;
+  const score = stats?.correct ?? 0;
   const part = objective
     ? exam.sections.find(
         (p) => question >= p.range[0] && question <= p.range[1],
@@ -62,7 +67,7 @@ export default function Review({ result, onExit }) {
   const correctText = objective
     ? pair
       ? [exam.answers[pair - 1], exam.answers[pair]].map(label).join(" / ")
-      : label(exam.answers[question - 1])
+      : acceptedAnswers(exam, question).map(label).join(" / ")
     : "";
   useEffect(() => {
     const pane = reviewScroll.current;
@@ -121,6 +126,7 @@ export default function Review({ result, onExit }) {
             <CheckCircle2 size={30} /> Completed
           </span>
         </div>
+        <ScoreSummary result={result} />
         <div className="review-skill-tabs">
           {result.sequence.map((s) => (
             <button
@@ -145,7 +151,7 @@ export default function Review({ result, onExit }) {
               </div>
               <div>
                 <small>Estimated band</small>
-                <strong>{band(score, skill).toFixed(1)}</strong>
+                <strong>{stats.band.toFixed(1)}</strong>
               </div>
               <div>
                 <small>Accuracy</small>
@@ -156,9 +162,7 @@ export default function Review({ result, onExit }) {
               </div>
               <div>
                 <small>Unanswered</small>
-                <strong>
-                  {40 - Object.values(answers).filter((v) => v.trim()).length}
-                </strong>
+                <strong>{stats.unanswered}</strong>
               </div>
             </div>
             <div className="review-grid">
@@ -174,7 +178,7 @@ export default function Review({ result, onExit }) {
                   </label>
                 </div>
                 <div className="review-list">
-                  {exam.answers.map((correct, i) => {
+                  {exam.answers.map((_, i) => {
                     const q = i + 1,
                       ok = grade(exam, answers, q);
                     const pairStart = exam.pairs?.find(
@@ -182,7 +186,7 @@ export default function Review({ result, onExit }) {
                     );
                     const expected = pairStart
                       ? `${exam.answers[pairStart - 1]} / ${exam.answers[pairStart]}`
-                      : correct;
+                      : correctAnswerText(exam, q);
                     return (
                       (!onlyWrong || !ok) && (
                         <button
@@ -364,25 +368,13 @@ export default function Review({ result, onExit }) {
                       )}
                     </div>
                   </>
-                ) : (
-                  <div className="self-assess">
-                    <h3>Reflect on your response</h3>
-                    {[
-                      "Fluency and coherence",
-                      "Lexical resource",
-                      "Grammatical range and accuracy",
-                      "Pronunciation",
-                    ].map((s) => (
-                      <label key={s}>
-                        <Checkbox /> {s}
-                      </label>
-                    ))}
-                    <p>
-                      Speaking practice is self-assessed. Recordings are
-                      available during this review session.
-                    </p>
-                  </div>
-                )}
+                ) : null}
+                <Assessment
+                  skill={skill}
+                  task={task}
+                  assessments={result.assessments}
+                  onChange={onAssessmentChange}
+                />
               </Card>
             </div>
           </>

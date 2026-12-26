@@ -11,8 +11,12 @@ export function ListeningAudio({
   trackCount,
   checking,
   audioState,
-  setAudioState,
+  resume,
   onAudioEnd,
+  onTimeUpdate,
+  onPlaying,
+  onPause,
+  onError,
 }) {
   return (
     <div className="audio-strip">
@@ -32,8 +36,12 @@ export function ListeningAudio({
               : audioState === "playing"
                 ? "Audio is playing — listen carefully."
                 : audioState === "blocked"
-                  ? "Click play to begin the recording."
-                  : "Loading the recording…"}
+                  ? "Click play to begin or resume the recording."
+                  : audioState === "paused"
+                    ? "Playback interrupted. Resume at the current position."
+                    : audioState === "error"
+                      ? "Audio could not be played. Try to resume."
+                      : "Loading the recording…"}
           </small>
         </div>
       </div>
@@ -43,7 +51,10 @@ export function ListeningAudio({
             ref={audioRef}
             src={getAudioUrl(bookId, track)}
             onEnded={onAudioEnd}
-            onError={() => setAudioState("blocked")}
+            onError={onError}
+            onTimeUpdate={onTimeUpdate}
+            onPlaying={onPlaying}
+            onPause={onPause}
             preload="auto"
           />
           <label className="volume">
@@ -61,17 +72,10 @@ export function ListeningAudio({
               }}
             />
           </label>
-          {audioState === "blocked" && (
-            <Button
-              size="sm"
-              onClick={() =>
-                audioRef.current
-                  .play()
-                  .then(() => setAudioState("playing"))
-                  .catch(() => setAudioState("blocked"))
-              }
-            >
-              <Play size={16} /> Play audio
+          {["blocked", "paused", "error"].includes(audioState) && (
+            <Button size="sm" onClick={resume}>
+              <Play size={16} />{" "}
+              {audioState === "paused" ? "Resume audio" : "Play audio"}
             </Button>
           )}
         </>

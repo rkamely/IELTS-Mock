@@ -143,8 +143,6 @@
 }
 .review-source {
   padding: 0 15px 15px;
-  max-height: 750px;
-  @apply overflow-auto;
 }
 .review-source .review-card-header {
   margin: 0 -15px 12px;
@@ -208,7 +206,6 @@
   @apply flex items-center gap-2;
   font-size: 14px;
 }
-.self-assess input,
 .review-card-header input {
   accent-color: var(--brand);
 }
@@ -231,16 +228,9 @@
   .review-list {
     max-height: 300px;
   }
-  .review-source {
-    max-height: none;
-  }
 }
 .review-source audio {
   max-width: 100%;
-}
-.review-source {
-  max-height: none;
-  @apply overflow-hidden;
 }
 .source-document {
   max-height: 650px;

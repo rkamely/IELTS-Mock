@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { SkillIcon } from "@/components/branding/shared";
 import { Badge, Button, Card, Select } from "@/components/ui";
-import { skills, durations } from "@/lib/exam";
+import { skills, testDurationLabel } from "@/lib/exam-rules";
 import { pad } from "@/lib/format";
 const icons = {
   Listening: Headphones,
@@ -116,8 +116,7 @@ function TestCard({ test, book, history, filter, onSelect }) {
       </div>
       <div className="card-bottom">
         <span>
-          <Clock size={15} />{" "}
-          {filter === "All skills" ? "~ 2h 45m" : `${durations[filter]} min`}
+          <Clock size={15} /> {testDurationLabel(test, filter)}
         </span>
         <Button
           size="sm"

@@ -388,3 +388,10 @@
   padding: 7px;
   font-size: 11px;
 }
+.timer.warning {
+  color: #966712;
+}
+.exam-timed-badge {
+  white-space: normal;
+  text-align: center;
+}

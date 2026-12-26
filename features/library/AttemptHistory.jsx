@@ -2,6 +2,7 @@ import { ArrowRight, History } from "lucide-react";
 import { Button, Card } from "@/components/ui";
 import { getBook } from "@/data/books";
 import { isAvailableAttempt } from "@/lib/history";
+import { EXAM_MODE } from "@/lib/exam-rules";
 import { pad } from "@/lib/format";
 export function AttemptHistory({ history, onBrowse, onReview }) {
   return (
@@ -29,7 +30,10 @@ export function AttemptHistory({ history, onBrowse, onReview }) {
               </b>
               <p>
                 {attempt.sequence?.join(" · ")} ·{" "}
-                {new Date(attempt.date).toLocaleDateString()}
+                {attempt.timingMode === EXAM_MODE
+                  ? "Exam conditions"
+                  : "Practice"}{" "}
+                · {new Date(attempt.date).toLocaleDateString()}
               </p>
             </div>
             <Button

@@ -1,12 +1,19 @@
 import { Activity, ArrowRight, Clock } from "lucide-react";
 import { Button, Modal } from "@/components/ui";
 import { SkillIcon } from "@/components/branding/shared";
-import { skills, durations } from "@/lib/exam";
+import {
+  skills,
+  testDurationLabel,
+  EXAM_MODE,
+  PRACTICE_MODE,
+} from "@/lib/exam-rules";
 export function PracticeDialog({
   book,
   test,
   mode,
   onModeChange,
+  timingMode,
+  onTimingModeChange,
   onClose,
   onStart,
 }) {
@@ -31,7 +38,7 @@ export function PracticeDialog({
         </span>
         <div>
           <b>Full mock test</b>
-          <small>All four skills · approx. 2h 45m</small>
+          <small>All four skills · {testDurationLabel(test)}</small>
         </div>
         <span className="radio" />
       </button>
@@ -46,15 +53,49 @@ export function PracticeDialog({
             <SkillIcon skill={s} />
             <div>
               <b>{s}</b>
-              <small>{durations[s]} min</small>
+              <small>{testDurationLabel(test, s)}</small>
             </div>
             <span className="radio" />
           </button>
         ))}
       </div>
+      <div
+        className="mb-3 grid gap-2 sm:grid-cols-2"
+        role="group"
+        aria-label="Timing mode"
+      >
+        <button
+          type="button"
+          className={`mode-card ${timingMode === EXAM_MODE ? "selected" : ""}`}
+          aria-pressed={timingMode === EXAM_MODE}
+          onClick={() => onTimingModeChange(EXAM_MODE)}
+        >
+          <div>
+            <b>Exam conditions</b>
+            <small>Auto-submit at time limit</small>
+          </div>
+          <span className="radio" />
+        </button>
+        <button
+          type="button"
+          className={`mode-card ${timingMode === PRACTICE_MODE ? "selected" : ""}`}
+          aria-pressed={timingMode === PRACTICE_MODE}
+          onClick={() => onTimingModeChange(PRACTICE_MODE)}
+        >
+          <div>
+            <b>Flexible practice</b>
+            <small>Finish a skill early</small>
+          </div>
+          <span className="radio" />
+        </button>
+      </div>
       <div className="note">
-        <Clock size={17} /> Timed practice. Listening audio starts
-        automatically. Speaking is self-practice.
+        <Clock size={17} />
+        <span>
+          {timingMode === EXAM_MODE
+            ? "Listening, Reading and Writing progress automatically when time expires. Speaking is a guided simulation."
+            : "All sections are timed, and you may submit early for practice. Speaking is self-practice."}
+        </span>
       </div>
       <Button align="between" className="w-full" onClick={onStart}>
         Begin {mode === "Full mock" ? "full mock" : mode.toLowerCase()}{" "}

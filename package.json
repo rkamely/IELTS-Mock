@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "validate:data": "node scripts/validate-data.mjs"
+    "validate:data": "node scripts/validate-data.mjs",
+    "validate:logic": "node scripts/validate-exam-logic.mjs"
   },
   "dependencies": {
     "lucide-react": "0.468.0",

@@ -7,21 +7,34 @@ import {
   ChevronRight,
   Clock,
 } from "lucide-react";
-import { durations } from "@/lib/exam";
+import {
+  durations,
+  EXAM_MODE,
+  LISTENING_CHECK_SECONDS,
+  canFinishEarly,
+  skillSeconds,
+  secondsRemaining,
+  speakingPhaseAt,
+} from "@/lib/exam-rules";
+import { hasAnswer } from "@/lib/exam";
 import { getBook, getExam } from "@/data/books";
-import { Button, Modal } from "@/components/ui";
+import { Button, Modal, Badge } from "@/components/ui";
 import { Logo, SkillIcon } from "@/components/branding/shared";
 import { duration } from "@/lib/format";
 import Listening, { ListeningAudio } from "./skills/Listening";
 import Reading from "./skills/Reading";
-import Writing from "@/features/exam/skills/Writing";
-import Speaking from "@/features/exam/skills/Speaking";
+import Writing from "./skills/Writing";
+import Speaking from "./skills/Speaking";
+import { useListeningPlayback } from "./hooks/useListeningPlayback";
+import { useSpeakingRecorder } from "./hooks/useSpeakingRecorder";
+
 export default function Exam({
   bookId,
   testId,
   skill,
   sequence,
   index,
+  timingMode = EXAM_MODE,
   onFinish,
   onExit,
 }) {
@@ -30,129 +43,148 @@ export default function Exam({
     isObjective = !!exam.answers,
     listen = skill === "Listening",
     speaking = skill === "Speaking",
-    tracks = exam.tracks || [];
+    strict = !canFinishEarly(timingMode);
+  const tracks = exam.tracks || [];
   const [section, setSection] = useState(0),
     [answers, setAnswers] = useState({}),
     [flags, setFlags] = useState([]),
-    [remaining, setRemaining] = useState(
-      skill === "Listening"
-        ? Math.ceil(tracks.reduce((sum, t) => sum + t.duration, 0) + 120)
-        : durations[skill] * 60,
-    ),
+    [remaining, setRemaining] = useState(skillSeconds(exam, skill)),
     [confirm, setConfirm] = useState(false),
     [exitConfirm, setExitConfirm] = useState(false),
-    [trackIndex, setTrackIndex] = useState(0),
-    [audioState, setAudioState] = useState("loading"),
-    [checking, setChecking] = useState(false),
-    [recording, setRecording] = useState(false),
-    [recordings, setRecordings] = useState({}),
-    [recordError, setRecordError] = useState(""),
-    [speakingPhase, setSpeakingPhase] = useState("prepare"),
-    [phaseRemaining, setPhaseRemaining] = useState(60);
-  const audioRef = useRef(null),
-    recorderRef = useRef(null),
-    streamRef = useRef(null),
-    answersRef = useRef(answers),
-    recordingsRef = useRef(recordings),
+    [speakingPhase, setSpeakingPhase] = useState(
+      strict ? "interview" : "prepare",
+    ),
+    [phaseRemaining, setPhaseRemaining] = useState(strict ? 300 : 60),
+    [submitting, setSubmitting] = useState(false);
+  const startAt = useRef(Date.now()),
+    deadline = useRef(
+      listen ? null : startAt.current + durations[skill] * 60000,
+    ),
     finishRef = useRef(false),
-    deadline = useRef(Date.now() + durations[skill] * 60000),
+    answersRef = useRef(answers),
+    sectionRef = useRef(section),
+    phaseRef = useRef(speakingPhase),
     answerPanel = useRef(null),
     sourcePanel = useRef(null);
   answersRef.current = answers;
-  recordingsRef.current = recordings;
-  const track = tracks[trackIndex],
-    part = exam.sections[section],
+  sectionRef.current = section;
+  phaseRef.current = speakingPhase;
+  const recorder = useSpeakingRecorder();
+  const playback = useListeningPlayback({
+    enabled: listen,
+    tracks,
+    onRemaining: setRemaining,
+    onPartChange: (s) => setSection(s),
+    onCheckingStart: () => {
+      deadline.current = Date.now() + LISTENING_CHECK_SECONDS * 1000;
+      setRemaining(LISTENING_CHECK_SECONDS);
+    },
+  });
+  const part = exam.sections[section],
     range = part.range;
-  const answered = Object.values(answers).filter((v) => v.trim()).length;
-  useEffect(() => {
-    if (!speaking || section !== 1 || speakingPhase === "done") return;
-    const start = Date.now();
-    const seconds = speakingPhase === "prepare" ? 60 : 120;
-    setPhaseRemaining(seconds);
-    const interval = setInterval(() => {
-      const left = Math.max(
-        0,
-        seconds - Math.floor((Date.now() - start) / 1000),
-      );
-      setPhaseRemaining(left);
-      if (left === 0) {
-        clearInterval(interval);
-        setSpeakingPhase((p) => (p === "prepare" ? "talk" : "done"));
-      }
-    }, 250);
-    return () => clearInterval(interval);
-  }, [speaking, section, speakingPhase]);
-  const recordStop = () => {
-    if (recorderRef.current?.state === "recording") recorderRef.current.stop();
-    streamRef.current?.getTracks().forEach((t) => t.stop());
-  };
-  function finish() {
-    if (finishRef.current) return;
+  const answered = Object.values(answers).filter(hasAnswer).length;
+
+  function finish(reason = "time") {
+    if (finishRef.current || (reason === "manual" && strict)) return;
     finishRef.current = true;
-    audioRef.current?.pause();
-    if (recorderRef.current?.state === "recording") {
-      const rec = recorderRef.current;
-      rec.addEventListener(
-        "stop",
-        () => onFinish(skill, answersRef.current, recordingsRef.current),
-        { once: true },
-      );
-      recordStop();
-    } else onFinish(skill, answersRef.current, recordingsRef.current);
+    setSubmitting(true);
+    playback.stop();
+    const response = { ...answersRef.current };
+    const actualSeconds = Math.max(
+      0,
+      Math.round((Date.now() - startAt.current) / 1000),
+    );
+    const complete = (recordings) =>
+      onFinish(skill, response, recordings, {
+        reason,
+        elapsedSeconds: actualSeconds,
+      });
+    if (speaking) recorder.stop().then(complete);
+    else complete({});
+  }
+  function updateStrictSpeaking(now) {
+    const phase = speakingPhaseAt(now - startAt.current);
+    if (phase.id === "done") return;
+    setPhaseRemaining(phase.remaining);
+    if (phase.id !== phaseRef.current) {
+      if (phase.section !== sectionRef.current) recorder.stop();
+      phaseRef.current = phase.id;
+      setSpeakingPhase(phase.id);
+      if (phase.section !== sectionRef.current) {
+        sectionRef.current = phase.section;
+        setSection(phase.section);
+      }
+    }
   }
   useEffect(() => {
-    const id = setInterval(() => {
-      if (listen && !checking) {
-        const later = tracks
-          .slice(trackIndex + 1)
-          .reduce((sum, t) => sum + t.duration, 0);
-        setRemaining(
-          Math.max(
-            0,
-            Math.ceil(
-              track.duration -
-                (audioRef.current?.currentTime || 0) +
-                later +
-                120,
-            ),
-          ),
-        );
+    const tick = () => {
+      if (finishRef.current || deadline.current === null) return;
+      const now = Date.now(),
+        left = secondsRemaining(deadline.current, now);
+      setRemaining(left);
+      if (left === 0) {
+        finish("time");
         return;
       }
-      const left = Math.max(
-        0,
-        Math.ceil((deadline.current - Date.now()) / 1000),
-      );
-      setRemaining(left);
-      if (left === 0) finish();
-    }, 250);
-    return () => clearInterval(id);
-  }, [checking, trackIndex]);
+      if (speaking && strict) updateStrictSpeaking(now);
+    };
+    const id = setInterval(tick, 200);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, [strict, skill]);
   useEffect(() => {
-    if (!listen || checking) return;
-    const audio = audioRef.current;
-    setAudioState("loading");
-    audio
-      .play()
-      .then(() => setAudioState("playing"))
-      .catch(() => setAudioState("blocked"));
-  }, [trackIndex, checking]);
-  useEffect(
-    () => () => {
-      audioRef.current?.pause();
-      recordStop();
-    },
-    [],
-  );
+    if (!speaking || strict || section !== 1 || speakingPhase === "done")
+      return;
+    const end = Date.now() + (speakingPhase === "prepare" ? 60 : 120) * 1000;
+    setPhaseRemaining(secondsRemaining(end));
+    const id = setInterval(() => {
+      const left = secondsRemaining(end);
+      setPhaseRemaining(left);
+      if (left === 0) {
+        clearInterval(id);
+        setSpeakingPhase((p) => (p === "prepare" ? "talk" : "done"));
+      }
+    }, 200);
+    return () => clearInterval(id);
+  }, [speaking, strict, section, speakingPhase]);
+  useEffect(() => {
+    function protect(e) {
+      if (!finishRef.current) {
+        e.preventDefault();
+        e.returnValue = "";
+      }
+    }
+    window.addEventListener("beforeunload", protect);
+    return () => window.removeEventListener("beforeunload", protect);
+  }, []);
   useEffect(() => {
     answerPanel.current?.scrollTo({ top: 0 });
     sourcePanel.current?.scrollTo({ top: 0 });
   }, [section]);
-  function go(s) {
-    if (s !== section) {
-      if (recording) recordStop();
-      if (s === 1) setSpeakingPhase("prepare");
+  function canAnswer() {
+    if (finishRef.current) return false;
+    if (deadline.current !== null && Date.now() >= deadline.current) {
+      finish("time");
+      return false;
     }
+    return true;
+  }
+  function go(s) {
+    if (
+      !canAnswer() ||
+      s < 0 ||
+      s >= exam.sections.length ||
+      (strict && speaking && s !== section)
+    )
+      return;
+    if (s !== section) {
+      if (speaking) recorder.stop();
+      if (s === 1 && !strict) setSpeakingPhase("prepare");
+    }
+    sectionRef.current = s;
     setSection(s);
   }
   function jump(q) {
@@ -161,74 +193,58 @@ export default function Exam({
     );
     go(s);
     setTimeout(() => {
-      const target = document.getElementById(`question-${q}`);
-      target?.scrollIntoView({ block: "center", behavior: "smooth" });
-      const control = document.getElementById(`answer-${q}`);
-      control?.focus({ preventScroll: true });
+      document
+        .getElementById(`question-${q}`)
+        ?.scrollIntoView({ block: "center", behavior: "smooth" });
+      document.getElementById(`answer-${q}`)?.focus({ preventScroll: true });
     }, 60);
   }
   function nextPage() {
     if (section < exam.sections.length - 1) go(section + 1);
-    else setConfirm(true);
+    else if (!strict) setConfirm(true);
   }
   function previousPage() {
     if (section > 0) go(section - 1);
   }
-  function onAudioEnd() {
-    if (trackIndex < tracks.length - 1) {
-      const next = tracks[trackIndex + 1];
-      if (next.part !== track.part) go(next.part - 1);
-      setTrackIndex(trackIndex + 1);
-    } else {
-      setChecking(true);
-      setAudioState("complete");
-      deadline.current = Date.now() + 120000;
-      setRemaining(120);
-    }
-  }
   function setValue(q, value) {
-    setAnswers((a) => ({ ...a, [q]: value }));
+    if (!canAnswer()) return;
+    const next = { ...answersRef.current, [q]: value };
+    answersRef.current = next;
+    setAnswers(next);
   }
   function setMulti(first, last, values) {
-    setAnswers((old) => {
-      const next = { ...old };
-      for (let q = first; q <= last; q++) next[q] = values[q - first] || "";
-      return next;
-    });
+    if (!canAnswer()) return;
+    const next = { ...answersRef.current };
+    for (let q = first; q <= last; q++) next[q] = values[q - first] || "";
+    answersRef.current = next;
+    setAnswers(next);
   }
   function toggleFlag(q) {
-    setFlags((old) =>
-      old.includes(q) ? old.filter((n) => n !== q) : [...old, q],
+    if (canAnswer())
+      setFlags((old) =>
+        old.includes(q) ? old.filter((n) => n !== q) : [...old, q],
+      );
+  }
+  function startRecording() {
+    const s = section;
+    if (!canAnswer() || (strict && speakingPhase === "prepare")) return;
+    recorder.start(
+      s,
+      () =>
+        !finishRef.current &&
+        sectionRef.current === s &&
+        (!strict || phaseRef.current !== "prepare"),
     );
   }
-  async function startRecording() {
-    try {
-      if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder)
-        throw Error("Microphone recording is unavailable in this browser.");
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      streamRef.current = stream;
-      const recorder = new MediaRecorder(stream);
-      recorderRef.current = recorder;
-      const chunks = [];
-      const s = section;
-      recorder.ondataavailable = (e) => chunks.push(e.data);
-      recorder.onstop = () => {
-        const url = URL.createObjectURL(
-          new Blob(chunks, { type: recorder.mimeType }),
-        );
-        const next = { ...recordingsRef.current, [s]: url };
-        recordingsRef.current = next;
-        setRecordings(next);
-        setRecording(false);
-        stream.getTracks().forEach((t) => t.stop());
-      };
-      recorder.start();
-      setRecording(true);
-      setRecordError("");
-    } catch (e) {
-      setRecordError(e.message || "Microphone access was denied.");
-    }
+  function leave() {
+    if (finishRef.current) return;
+    finishRef.current = true;
+    playback.stop();
+    recorder.stop();
+    onExit();
   }
+  const recording = recorder.recording;
+  const recordStop = recorder.stop;
   return (
     <div className="exam-layout">
       <header className="exam-header">
@@ -243,17 +259,29 @@ export default function Exam({
           </b>
         </div>
         <div className="exam-header-actions">
-          <div className={`timer ${remaining < 300 ? "urgent" : ""}`}>
+          <div
+            className={`timer ${remaining <= 300 ? "urgent" : remaining <= 600 ? "warning" : ""}`}
+          >
             <Clock size={20} />
             <span>{duration(remaining)}</span>
             <small>remaining</small>
           </div>
-          <Button variant="secondary" onClick={() => setExitConfirm(true)}>
+          <Button
+            variant="secondary"
+            disabled={submitting}
+            onClick={() => setExitConfirm(true)}
+          >
             Exit
           </Button>
-          <Button onClick={() => setConfirm(true)}>
-            Finish {skill} <ArrowRight size={16} />
-          </Button>
+          {strict ? (
+            <Badge variant="brand" className="exam-timed-badge">
+              Automatic submission
+            </Badge>
+          ) : (
+            <Button disabled={submitting} onClick={() => setConfirm(true)}>
+              Finish {skill} <ArrowRight size={16} />
+            </Button>
+          )}
         </div>
       </header>
       <div className="exam-progress">
@@ -267,28 +295,15 @@ export default function Exam({
           </div>
         ))}
       </div>
-      {listen && (
-        <ListeningAudio
-          audioRef={audioRef}
-          bookId={bookId}
-          track={track}
-          trackIndex={trackIndex}
-          trackCount={tracks.length}
-          checking={checking}
-          audioState={audioState}
-          setAudioState={setAudioState}
-          onAudioEnd={onAudioEnd}
-        />
-      )}
+      {listen && <ListeningAudio bookId={bookId} {...playback} />}
       <div className="section-tabs">
         {exam.sections.map((s, i) => (
           <button
             key={i}
             className={i === section ? "active" : ""}
-            onClick={() => {
-              if (recording) recordStop();
-              go(i);
-            }}
+            disabled={strict && speaking && i !== section}
+            aria-current={i === section ? "step" : undefined}
+            onClick={() => go(i)}
           >
             {skill === "Reading" ? `Passage ${i + 1}` : s.title}
             {isObjective && (
@@ -337,6 +352,8 @@ export default function Exam({
       )}
       {speaking && (
         <Speaking
+          key={section}
+          strict={strict}
           part={part}
           section={section}
           sourcePanel={sourcePanel}
@@ -346,8 +363,9 @@ export default function Exam({
           recording={recording}
           recordStop={recordStop}
           startRecording={startRecording}
-          recordError={recordError}
-          recordings={recordings}
+          recordError={recorder.recordError}
+          recordings={recorder.recordings}
+          requesting={recorder.requesting}
           speakingPhase={speakingPhase}
           setSpeakingPhase={setSpeakingPhase}
           phaseRemaining={phaseRemaining}
@@ -365,14 +383,12 @@ export default function Exam({
                   {q}
                 </button>
               ))
-            : exam.sections.map((s, i) => (
+            : exam.sections.map((_, i) => (
                 <button
                   key={i}
                   className={section === i ? "in-part" : ""}
-                  onClick={() => {
-                    if (recording) recordStop();
-                    go(i);
-                  }}
+                  disabled={strict && speaking && section !== i}
+                  onClick={() => go(i)}
                 >
                   {i + 1}
                 </button>
@@ -382,13 +398,16 @@ export default function Exam({
           <Button
             variant="secondary"
             size="icon"
-            disabled={section === 0}
+            disabled={section === 0 || (strict && speaking)}
             onClick={previousPage}
             aria-label="Previous page"
           >
             <ChevronLeft />
           </Button>
           <Button
+            disabled={
+              strict && (speaking || section === exam.sections.length - 1)
+            }
             onClick={() => {
               if (recording) recordStop();
               nextPage();
@@ -428,16 +447,7 @@ export default function Exam({
             >
               Continue practice
             </Button>
-            <Button
-              onClick={
-                exitConfirm
-                  ? () => {
-                      recordStop();
-                      onExit();
-                    }
-                  : finish
-              }
-            >
+            <Button onClick={exitConfirm ? leave : () => finish("manual")}>
               {exitConfirm ? "Leave attempt" : "Submit section"}
             </Button>
           </div>

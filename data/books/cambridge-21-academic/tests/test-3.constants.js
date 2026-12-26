@@ -75,6 +75,7 @@ export const test3 = {
         file: "C21-Test-3-Part4-.mp3",
         part: 4,
         duration: 560.217833,
+        examEnd: 477.5,
       },
     ],
     sections: [

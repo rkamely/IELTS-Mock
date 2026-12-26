@@ -15,6 +15,7 @@ Open http://localhost:3000. Use the test cards to start a full mock or an indivi
 
 ```sh
 npm run validate:data
+npm run validate:logic
 npm run build
 ```
 
@@ -52,11 +53,7 @@ scripts/                    Local PDF extraction and data validation
 
 ## Add another Cambridge book
 
-1. Create a book folder in `data/books/`, for example `cambridge-20-academic`, and a `tests/` subfolder. Follow the structure of the existing Cambridge 21 test constants for question groups, answer keys, audio tracks, passage text, transcripts, evidence references, Writing tasks and sample answers, Speaking prompts and chart data.
-2. Add the source-derived audio tracks to `public/audio/cambridge-20-academic/`. Each Listening track's `file` is relative to that book's `audioDirectory`.
-3. Create the book's `index.js` with an immutable unique `id`, book number, title, short title, module, edition, audio directory and the array of actual tests. Each test has a numeric `id` unique within that book and its four skill objects. Use real extracted test data, not placeholders.
-4. Import the book into `data/books/index.js` and add it to the `books` array. The library then exposes the book selector automatically. Exam, Review and history lookup use both `bookId` and `testId`, so identical test numbers in different books do not collide.
-5. Run `npm run validate:data`. The validator checks every registered test, question number, answer option, evidence reference, sample and audio file. Only a genuinely new visual format requires adding a new renderer to the existing SVG components.
+Follow [the book import guide](docs/ADDING_CAMBRIDGE_BOOK.md) for the complete workflow from a supplied PDF and audio to verified interactive tests. Repository-level [agent instructions](AGENTS.md) direct coding agents to use this guide automatically when you ask to add a new book.
 
 Completed legacy attempts that predate the book registry are interpreted as Cambridge 21 Academic and remain reviewable.
 
@@ -68,11 +65,11 @@ Completed legacy attempts that predate the book registry are interpreted as Camb
 - Reading passages are selectable HTML text with highlighting. Writing figures are interactive SVGs based on the source diagrams.
 - Review includes question-specific evidence in the passage or transcript. For NOT GIVEN questions, it identifies the related context.
 
-The Listening recording plays automatically when permitted by the browser and advances between parts. Reading and Writing have 60-minute deadlines. Speaking is self-practice with optional local microphone recording and Part 2 preparation. Writing and Speaking are self-assessed. Completed attempts are stored in browser localStorage. Speaking recordings are available for the current review session. A refresh during an active attempt ends that attempt.
+Exam conditions are the default. Listening recordings play once and advance automatically, followed by two minutes to check answers. The last track can define an examEnd timestamp to exclude its paper-test closing sequence. Reading and Writing each have a 60-minute deadline and submit automatically. A full mock proceeds through the skills without a break. Flexible practice allows early submission. Speaking is a 14-minute guided simulation with a one-minute Part 2 preparation period, up to two minutes for the long turn, and optional microphone recording. Writing and Speaking use manual criteria-based estimated bands. Writing Task 2 receives double weight. Overall band is calculated when all four estimated scores are available. Listening and Reading conversions are approximate and can be overridden with per-test bandThresholds. Completed attempts are stored in browser localStorage. Speaking recordings are available for the current review session. A refresh during an active attempt ends that attempt.
 
 ## Development-only extraction
 
-The supplied PDF, raw extraction JSON and rendered page references are ignored by Git and can be removed locally without affecting the site. On macOS, regenerate reference data for proofreading or future development with:
+The source assets directory is ignored by Git. Keep any source PDF locally for proofreading. Raw extraction JSON and rendered page references are temporary and can be removed without affecting the site. Runtime MP3 files are stored once under public/audio. On macOS, regenerate reference data for proofreading or future development with:
 
 ```sh
 swift scripts/extract.swift assets/Cambridge-IELTS-21-Academic/Cambridge-IELTS-21-Academic.pdf assets/.extracted-pages
